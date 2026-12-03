@@ -1,11 +1,13 @@
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import type { Dish } from '@/api/types';
 import { DishCard } from '@/components/cards';
 import { EmptyState, ErrorState, Header, Loading, Screen } from '@/components/ui';
+import { makeStyles } from '@/constants/themecontext';
 import { useApi } from '@/hooks/useApi';
 
 export default function Favorites() {
+  const styles = useStyles();
   const { data, loading, error, reload } = useApi<Dish[]>('/favorites', { refetchOnFocus: true });
 
   return (
@@ -16,7 +18,7 @@ export default function Favorites() {
       ) : error ? (
         <ErrorState message={error} onRetry={() => reload()} />
       ) : !data?.length ? (
-        <EmptyState emoji="♡" title="Здесь пока пусто" text="Нажмите на сердечко в карточке блюда" action="К меню" onAction={() => router.replace('/home')} />
+        <EmptyState icon="heart" title="Здесь пока пусто" text="Нажмите на сердечко на странице блюда" action="К ресторанам" onAction={() => router.navigate('/home')} />
       ) : (
         <ScrollView contentContainerStyle={styles.content}>
           <View style={styles.grid}>
@@ -30,9 +32,9 @@ export default function Favorites() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(() => ({
   content: {
-    paddingHorizontal: 24,
+    paddingHorizontal: 16,
     paddingBottom: 30,
   },
   grid: {
@@ -40,4 +42,4 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     justifyContent: 'space-between',
   },
-});
+}));

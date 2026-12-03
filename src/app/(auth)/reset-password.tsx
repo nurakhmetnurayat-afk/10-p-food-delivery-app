@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { Text } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import AuthLayout from '@/components/AuthLayout';
 import Button from '@/components/Button';
@@ -7,11 +7,12 @@ import Input from '@/components/Input';
 import { api, errorText } from '@/api/client';
 import type { AuthResult } from '@/api/types';
 import { useAuth } from '@/constants/authcontext';
-import { colors } from '@/constants/theme';
+import { makeStyles } from '@/constants/themecontext';
 import { passwordError } from '@/constants/validation';
 import { CHEF_HOME } from '@/constants/routes';
 
 export default function ResetPassword() {
+  const styles = useStyles();
   const { email, code } = useLocalSearchParams<{ email: string; code: string }>();
   const { applySession } = useAuth();
   const [password, setPassword] = useState('');
@@ -44,16 +45,16 @@ export default function ResetPassword() {
       <Input label="Новый пароль" placeholder="••••••••" password value={password} onChangeText={setPassword} error={errors.password} />
       <Input label="Повторите пароль" placeholder="••••••••" password value={repeat} onChangeText={setRepeat} error={errors.repeat} />
       {!!serverError && <Text style={styles.serverError}>{serverError}</Text>}
-      <Button title={loading ? 'Сохраняем…' : 'Сохранить и войти'} onPress={submit} disabled={loading} style={{ marginTop: 10 }} />
+      <Button title="Сохранить и войти" onPress={submit} loading={loading} style={{ marginTop: 10 }} />
     </AuthLayout>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   serverError: {
-    color: colors.error,
+    color: c.error,
     fontSize: 14,
     textAlign: 'center',
     marginBottom: 6,
   },
-});
+}));

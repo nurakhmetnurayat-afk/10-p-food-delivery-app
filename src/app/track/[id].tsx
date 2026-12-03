@@ -1,13 +1,17 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Order } from '@/api/types';
+import Avatar from '@/components/Avatar';
 import CityMap from '@/components/CityMap';
-import { CircleButton, ErrorState, FoodImage, Loading } from '@/components/ui';
-import { colors, money } from '@/constants/theme';
+import Icon from '@/components/Icon';
+import { ErrorState, FoodImage, IconButton, Loading } from '@/components/ui';
+import { money, radius, type } from '@/constants/theme';
+import { makeStyles, useTheme } from '@/constants/themecontext';
 import { useApi } from '@/hooks/useApi';
 import { dateText, timeText } from '@/utils/dialog';
+import { STATUS_ICONS, statusColors } from '@/utils/status';
 
 const RIDE_MS = 3 * 60000;
 
@@ -22,6 +26,8 @@ function progressOf(order: Order, now: number) {
 }
 
 export default function Track() {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const { data: order, loading, error, reload } = useApi<Order>(`/orders/${id}`, { pollMs: 5000, refetchOnFocus: true });
@@ -35,69 +41,91 @@ export default function Track() {
   if (loading) return <Loading />;
   if (error || !order) return <ErrorState message={error ?? 'Заказ не найден'} onRetry={() => reload()} />;
 
-  const live = order.status === 'on_the_way';
+  const sc = statusColors(colors, order.status);
+  const courierLine =
+    order.status === 'on_the_way' ? 'Едет к вам' : order.status === 'delivered' ? 'Заказ доставлен' : order.status === 'cancelled' ? 'Заказ отменён' : 'Заберёт заказ, когда он будет готов';
 
   return (
     <View style={styles.root}>
-      <CityMap progress={progressOf(order, now)} height={420 + insets.top} />
-      <View style={[styles.topBar, { top: insets.top + 12 }]}>
-        <CircleButton icon="‹" dark onPress={() => (router.canGoBack() ? router.back() : router.replace('/orders'))} label="Назад" />
-        <View style={styles.titlePill}>
-          <Text style={styles.titleText}>Заказ №{order.number}</Text>
-        </View>
+      <CityMap progress={progressOf(order, now)} height={360 + insets.top} />
+      <View style={[styles.topBar, { top: insets.top + 10 }]}>
+        <IconButton icon="back" variant="overlay" onPress={() => (router.canGoBack() ? router.back() : router.replace('/orders'))} label="Назад" />
       </View>
 
-      <View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]}>
+      <View style={styles.sheet}>
         <View style={styles.handle} />
-        <ScrollView showsVerticalScrollIndicator={false}>
-          <View style={styles.restaurant}>
-            <FoodImage uri={order.restaurant.image} emoji="🍽️" style={styles.restaurantImage} />
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + 20 }}>
+          <View style={styles.statusRow}>
+            <View style={[styles.statusIcon, { backgroundColor: sc.bg }]}>
+              <Icon name={STATUS_ICONS[order.status]} size={24} color={sc.fg} />
+            </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.restaurantName}>{order.restaurant.name}</Text>
-              <Text style={styles.small}>Заказано {dateText(order.createdAt)}</Text>
-              {order.items.map((i) => (
-                <Text key={i.dishId + i.size} style={styles.small}>
-                  {i.quantity}× {i.name}
-                </Text>
-              ))}
+              <Text style={styles.status}>{order.statusTitle}</Text>
+              <Text style={styles.small}>Заказ №{order.number}</Text>
             </View>
           </View>
 
-          <Text style={styles.status}>{order.statusTitle}</Text>
           {order.status !== 'cancelled' && (
-            <View style={styles.steps}>
-              {order.steps.map((s, i) => (
-                <View key={s.status} style={styles.step}>
-                  <View style={styles.stepLeft}>
-                    <View style={[styles.dot, s.done && styles.dotDone]} />
-                    {i < order.steps.length - 1 && <View style={[styles.line, order.steps[i + 1].done && styles.lineDone]} />}
-                  </View>
-                  <Text style={[styles.stepText, s.done && styles.stepTextDone]}>{s.title}</Text>
-                  <Text style={styles.stepTime}>{s.at ? timeText(s.at) : ''}</Text>
+            <View style={styles.progress}>
+              {order.steps.map((s) => (
+                <View key={s.status} style={styles.progressItem}>
+                  <View style={[styles.bar, s.done && styles.barDone]} />
+                  <Text style={[styles.stepText, s.done && styles.stepTextDone]} numberOfLines={1}>
+                    {s.title}
+                  </Text>
+                  <Text style={styles.stepTime}>{s.at ? timeText(s.at) : ' '}</Text>
                 </View>
               ))}
             </View>
           )}
 
-          <View style={styles.courier}>
-            <View style={styles.avatar}>
-              <Text style={{ fontSize: 28 }}>{order.courier.avatar}</Text>
-            </View>
+          <View style={styles.card}>
+            <Avatar name={order.courier.name} size={48} />
             <View style={{ flex: 1 }}>
-              <Text style={styles.courierName}>{order.courier.name}</Text>
-              <Text style={styles.small}>{live ? 'Курьер в пути' : order.status === 'delivered' ? 'Заказ доставлен' : 'Ваш курьер'}</Text>
+              <Text style={styles.cardTitle}>{order.courier.name}</Text>
+              <Text style={styles.small}>{courierLine}</Text>
             </View>
-            <Pressable style={styles.call} onPress={() => router.push({ pathname: '/call/[id]', params: { id: order.id } })} accessibilityLabel="Позвонить">
-              <Text style={styles.callText}>✆</Text>
-            </Pressable>
-            <Pressable style={styles.chat} onPress={() => router.push({ pathname: '/chat/[id]', params: { id: order.id } })} accessibilityLabel="Чат">
-              <Text style={styles.chatText}>✉</Text>
-            </Pressable>
+            <IconButton icon="message" variant="overlay" onPress={() => router.push({ pathname: '/chat/[id]', params: { id: order.id } })} label="Чат" />
+            <IconButton icon="phone" variant="primary" onPress={() => router.push({ pathname: '/call/[id]', params: { id: order.id } })} label="Позвонить" />
           </View>
 
-          <View style={styles.sum}>
-            <Text style={styles.small}>{order.address}</Text>
-            <Text style={styles.sumValue}>{money(order.total)}</Text>
+          <View style={styles.card}>
+            <FoodImage uri={order.restaurant.image} icon="store" style={styles.restaurantImage} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.cardTitle}>{order.restaurant.name}</Text>
+              <Text style={styles.small}>{dateText(order.createdAt)}</Text>
+            </View>
+          </View>
+
+          <View style={styles.details}>
+            {order.items.map((i) => (
+              <View key={i.dishId + i.size} style={styles.detailRow}>
+                <Text style={styles.detailText}>
+                  {i.quantity} × {i.name}
+                  {i.size ? `, ${i.size}` : ''}
+                </Text>
+                <Text style={styles.detailValue}>{money(i.price * i.quantity)}</Text>
+              </View>
+            ))}
+            <View style={styles.detailRow}>
+              <Text style={styles.detailText}>Доставка</Text>
+              <Text style={styles.detailValue}>{order.deliveryFee ? money(order.deliveryFee) : 'Бесплатно'}</Text>
+            </View>
+            {order.discount > 0 && (
+              <View style={styles.detailRow}>
+                <Text style={styles.detailText}>Скидка</Text>
+                <Text style={[styles.detailValue, { color: colors.success }]}>−{money(order.discount)}</Text>
+              </View>
+            )}
+            <View style={styles.divider} />
+            <View style={styles.detailRow}>
+              <Text style={styles.total}>Итого</Text>
+              <Text style={styles.total}>{money(order.total)}</Text>
+            </View>
+            <View style={styles.addressRow}>
+              <Icon name="pin" size={16} color={colors.textMuted} />
+              <Text style={styles.small}>{order.address}</Text>
+            </View>
           </View>
         </ScrollView>
       </View>
@@ -105,172 +133,131 @@ export default function Track() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   root: {
     flex: 1,
-    backgroundColor: '#F5F4F1',
+    backgroundColor: c.bg,
   },
   topBar: {
     position: 'absolute',
-    left: 24,
-    right: 24,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-  },
-  titlePill: {
-    backgroundColor: colors.white,
-    borderRadius: 20,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-  },
-  titleText: {
-    fontWeight: '700',
-    color: colors.dark,
+    left: 16,
   },
   sheet: {
     flex: 1,
-    marginTop: -30,
-    backgroundColor: colors.white,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    paddingHorizontal: 24,
+    marginTop: -28,
+    backgroundColor: c.bg,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+    paddingHorizontal: 16,
     paddingTop: 10,
   },
   handle: {
     alignSelf: 'center',
-    width: 60,
+    width: 40,
     height: 5,
     borderRadius: 3,
-    backgroundColor: '#C1C1C1',
-    marginBottom: 16,
+    backgroundColor: c.border,
+    marginBottom: 14,
   },
-  restaurant: {
+  statusRow: {
     flexDirection: 'row',
-    gap: 14,
+    alignItems: 'center',
+    gap: 12,
   },
-  restaurantImage: {
-    width: 62,
-    height: 62,
-    borderRadius: 12,
-  },
-  restaurantName: {
-    fontSize: 17,
-    color: colors.dark,
-    marginBottom: 2,
-  },
-  small: {
-    fontSize: 13,
-    color: colors.subtle,
-    marginTop: 2,
+  statusIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   status: {
-    marginTop: 20,
-    fontSize: 20,
-    fontWeight: '800',
-    color: colors.dark,
+    ...type.h2,
+    color: c.text,
   },
-  steps: {
-    marginTop: 12,
-  },
-  step: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 12,
-    minHeight: 34,
-  },
-  stepLeft: {
-    alignItems: 'center',
-    width: 16,
-  },
-  dot: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    borderWidth: 2,
-    borderColor: '#D5D8E0',
-    backgroundColor: colors.white,
+  small: {
+    ...type.caption,
+    color: c.textMuted,
     marginTop: 2,
   },
-  dotDone: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primary,
+  progress: {
+    flexDirection: 'row',
+    gap: 6,
+    marginTop: 18,
   },
-  line: {
-    width: 2,
+  progressItem: {
     flex: 1,
-    minHeight: 18,
-    backgroundColor: '#E3E6EC',
   },
-  lineDone: {
-    backgroundColor: colors.primary,
+  bar: {
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: c.surfaceAlt,
+  },
+  barDone: {
+    backgroundColor: c.primary,
   },
   stepText: {
-    flex: 1,
-    fontSize: 14,
-    color: colors.muted,
+    marginTop: 6,
+    fontSize: 11,
+    color: c.textFaint,
   },
   stepTextDone: {
-    color: colors.dark,
+    color: c.text,
     fontWeight: '600',
   },
   stepTime: {
-    fontSize: 13,
-    color: colors.muted,
+    fontSize: 11,
+    color: c.textFaint,
   },
-  courier: {
-    marginTop: 18,
+  card: {
+    marginTop: 16,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+    backgroundColor: c.surfaceAlt,
+    borderRadius: radius.lg,
+    padding: 12,
   },
-  avatar: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
-    backgroundColor: '#FFC6AE',
-    alignItems: 'center',
-    justifyContent: 'center',
+  cardTitle: {
+    ...type.bodyStrong,
+    color: c.text,
   },
-  courierName: {
-    fontSize: 18,
-    color: colors.dark,
+  restaurantImage: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.sm,
   },
-  call: {
-    width: 45,
-    height: 45,
-    borderRadius: 23,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
+  details: {
+    marginTop: 16,
+    gap: 8,
   },
-  callText: {
-    color: colors.white,
-    fontSize: 20,
-  },
-  chat: {
-    width: 45,
-    height: 45,
-    borderRadius: 23,
-    borderWidth: 1.5,
-    borderColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  chatText: {
-    color: colors.primary,
-    fontSize: 18,
-  },
-  sum: {
-    marginTop: 18,
+  detailRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
     gap: 12,
   },
-  sumValue: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: colors.dark,
+  detailText: {
+    flex: 1,
+    ...type.body,
+    color: c.textMuted,
   },
-});
+  detailValue: {
+    ...type.body,
+    color: c.text,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: c.border,
+    marginVertical: 4,
+  },
+  total: {
+    ...type.h3,
+    color: c.text,
+  },
+  addressRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 4,
+  },
+}));

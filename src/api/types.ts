@@ -10,6 +10,7 @@ export interface User {
   address: string;
   bio?: string;
   role: Role;
+  avatar?: string | null;
   restaurantId?: string;
 }
 

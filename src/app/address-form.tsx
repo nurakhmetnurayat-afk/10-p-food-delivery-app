@@ -1,19 +1,23 @@
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Address } from '@/api/types';
 import { api, errorText } from '@/api/client';
 import Button from '@/components/Button';
 import CityMap from '@/components/CityMap';
+import Icon from '@/components/Icon';
 import Input from '@/components/Input';
-import { CircleButton } from '@/components/ui';
+import { IconButton } from '@/components/ui';
 import { useAuth } from '@/constants/authcontext';
 import { useCart } from '@/constants/cartcontext';
-import { colors } from '@/constants/theme';
+import { radius, type } from '@/constants/theme';
+import { makeStyles, useTheme } from '@/constants/themecontext';
 import { fullAddress, LABELS } from '@/utils/address';
 
 export default function AddressForm() {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const { id, first } = useLocalSearchParams<{ id?: string; first?: string }>();
   const insets = useSafeAreaInsets();
   const { user, updateProfile } = useAuth();
@@ -46,9 +50,7 @@ export default function AddressForm() {
     setLoading(true);
     try {
       const body = { street, apartment, comment, label };
-      const saved = id
-        ? await api.patch<Address>(`/addresses/${id}`, body)
-        : await api.post<Address>('/addresses', body);
+      const saved = id ? await api.patch<Address>(`/addresses/${id}`, body) : await api.post<Address>('/addresses', body);
       setAddress(fullAddress(saved));
       if (user && !user.address) await updateProfile({ address: saved.street });
       if (first || !router.canGoBack()) router.replace('/home');
@@ -62,96 +64,97 @@ export default function AddressForm() {
 
   return (
     <View style={styles.root}>
-      <CityMap progress={0} height={260 + insets.top} pinOnly />
-      <View style={[styles.back, { top: insets.top + 12 }]}>
-        <CircleButton icon="‹" dark onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} label="Назад" />
+      <CityMap progress={0} height={240 + insets.top} pinOnly />
+      <View style={[styles.back, { top: insets.top + 10 }]}>
+        <IconButton icon="back" variant="overlay" onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} label="Назад" />
       </View>
       <KeyboardAvoidingView style={styles.sheet} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <Text style={styles.title}>{id ? 'Изменить адрес' : 'Новый адрес'}</Text>
           <Input label="Улица и дом" value={street} onChangeText={setStreet} placeholder="пр. Абая, 44" />
-          <View style={styles.row}>
-            <View style={{ flex: 1 }}>
-              <Input label="Квартира / офис" value={apartment} onChangeText={setApartment} placeholder="12" />
-            </View>
-          </View>
-          <Input label="Комментарий" value={comment} onChangeText={setComment} placeholder="Подъезд 2, домофон 12" />
-          <Text style={styles.label}>МЕТКА</Text>
+          <Input label="Квартира или офис" value={apartment} onChangeText={setApartment} placeholder="12" />
+          <Input label="Комментарий курьеру" value={comment} onChangeText={setComment} placeholder="Подъезд 2, домофон 12" />
+          <Text style={styles.label}>Как назвать</Text>
           <View style={styles.labels}>
-            {(Object.keys(LABELS) as Address['label'][]).map((key) => (
-              <Pressable key={key} style={[styles.tag, label === key && styles.tagActive]} onPress={() => setLabel(key)}>
-                <Text style={[styles.tagText, label === key && { color: colors.white, fontWeight: '700' }]}>
-                  {LABELS[key].icon} {LABELS[key].title}
-                </Text>
-              </Pressable>
-            ))}
+            {(Object.keys(LABELS) as Address['label'][]).map((key) => {
+              const active = label === key;
+              return (
+                <Pressable key={key} style={[styles.tag, active && styles.tagActive]} onPress={() => setLabel(key)}>
+                  <Icon name={LABELS[key].icon} size={16} color={active ? colors.bg : colors.text} />
+                  <Text style={[styles.tagText, active && styles.tagTextActive]}>{LABELS[key].title}</Text>
+                </Pressable>
+              );
+            })}
           </View>
           {!!error && <Text style={styles.error}>{error}</Text>}
         </ScrollView>
-        <View style={{ paddingHorizontal: 24, paddingBottom: insets.bottom + 20 }}>
-          <Button title={loading ? 'Сохраняем…' : 'Сохранить адрес'} onPress={save} disabled={loading} />
+        <View style={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 12, paddingTop: 8 }}>
+          <Button title="Сохранить адрес" onPress={save} loading={loading} />
         </View>
       </KeyboardAvoidingView>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   root: {
     flex: 1,
-    backgroundColor: colors.white,
+    backgroundColor: c.bg,
   },
   back: {
     position: 'absolute',
-    left: 24,
+    left: 16,
   },
   sheet: {
     flex: 1,
     marginTop: -24,
-    backgroundColor: colors.white,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    backgroundColor: c.bg,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
   },
   content: {
-    paddingHorizontal: 24,
-    paddingTop: 24,
+    paddingHorizontal: 16,
+    paddingTop: 22,
   },
   title: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: colors.dark,
+    ...type.h1,
+    color: c.text,
     marginBottom: 18,
-  },
-  row: {
-    flexDirection: 'row',
-    gap: 16,
   },
   label: {
     fontSize: 13,
-    color: colors.text,
-    marginBottom: 10,
+    fontWeight: '600',
+    color: c.textMuted,
+    marginBottom: 8,
   },
   labels: {
     flexDirection: 'row',
-    gap: 10,
+    gap: 8,
     flexWrap: 'wrap',
   },
   tag: {
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-    borderRadius: 24,
-    backgroundColor: '#F0F5FA',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: c.surfaceAlt,
   },
   tagActive: {
-    backgroundColor: colors.primary,
+    backgroundColor: c.text,
   },
   tagText: {
     fontSize: 14,
-    color: colors.dark,
+    fontWeight: '600',
+    color: c.text,
+  },
+  tagTextActive: {
+    color: c.bg,
   },
   error: {
-    color: colors.error,
+    color: c.error,
     textAlign: 'center',
     marginTop: 14,
   },
-});
+}));

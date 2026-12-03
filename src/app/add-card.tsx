@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, errorText } from '@/api/client';
 import Button from '@/components/Button';
+import Icon from '@/components/Icon';
 import Input from '@/components/Input';
-import { CircleButton, Screen } from '@/components/ui';
-import { colors } from '@/constants/theme';
+import { Header, Screen } from '@/components/ui';
+import { radius, type } from '@/constants/theme';
+import { makeStyles, useTheme } from '@/constants/themecontext';
 
 const groups = (v: string) =>
   v
@@ -20,6 +22,8 @@ const expiry = (v: string) => {
 };
 
 export default function AddCard() {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const [holder, setHolder] = useState('');
   const [number, setNumber] = useState('');
@@ -43,82 +47,95 @@ export default function AddCard() {
 
   return (
     <Screen>
-      <View style={styles.header}>
-        <CircleButton icon="✕" onPress={() => router.back()} label="Закрыть" />
-        <Text style={styles.title}>Новая карта</Text>
-      </View>
+      <Header title="Новая карта" />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <Input label="Имя на карте" placeholder="ALIYA KASYMOVA" autoCapitalize="characters" value={holder} onChangeText={setHolder} />
+          <View style={styles.preview}>
+            <Icon name="card" size={26} color="#FFFFFF" />
+            <Text style={styles.previewNumber}>{number || '0000 0000 0000 0000'}</Text>
+            <View style={styles.previewRow}>
+              <Text style={styles.previewText}>{holder.toUpperCase() || 'ИМЯ ВЛАДЕЛЬЦА'}</Text>
+              <Text style={styles.previewText}>{exp || 'ММ/ГГ'}</Text>
+            </View>
+          </View>
           <Input label="Номер карты" placeholder="0000 0000 0000 0000" keyboardType="number-pad" value={number} onChangeText={(v) => setNumber(groups(v))} />
           <View style={styles.row}>
             <View style={{ flex: 1 }}>
-              <Input label="Срок" placeholder="ММ/ГГ" keyboardType="number-pad" value={exp} onChangeText={(v) => setExp(expiry(v))} />
+              <Input label="Срок действия" placeholder="ММ/ГГ" keyboardType="number-pad" value={exp} onChangeText={(v) => setExp(expiry(v))} />
             </View>
             <View style={{ flex: 1 }}>
-              <Input
-                label="CVC"
-                placeholder="•••"
-                keyboardType="number-pad"
-                password
-                value={cvc}
-                onChangeText={(v) => setCvc(v.replace(/\D/g, '').slice(0, 3))}
-              />
+              <Input label="CVC" placeholder="•••" keyboardType="number-pad" password value={cvc} onChangeText={(v) => setCvc(v.replace(/\D/g, '').slice(0, 3))} />
             </View>
           </View>
+          <Input label="Имя на карте" placeholder="ALIYA KASYMOVA" autoCapitalize="characters" value={holder} onChangeText={setHolder} />
           {!!error && <Text style={styles.error}>{error}</Text>}
           <View style={styles.note}>
+            <Icon name="info" size={18} color={colors.textMuted} />
             <Text style={styles.noteText}>
-              Демо-режим: сервер проверяет номер по алгоритму Луна и сохраняет только последние 4 цифры. Для проверки подойдёт тестовая карта
-              4242 4242 4242 4242.
+              Демо-режим: номер проверяется по алгоритму Луна, сохраняются только последние 4 цифры. Тестовая карта: 4242 4242 4242 4242.
             </Text>
           </View>
         </ScrollView>
-        <View style={[styles.footer, { paddingBottom: insets.bottom + 20 }]}>
-          <Button title={loading ? 'Сохраняем…' : 'Добавить карту'} onPress={submit} disabled={loading} />
+        <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
+          <Button title="Сохранить карту" onPress={submit} loading={loading} />
         </View>
       </KeyboardAvoidingView>
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 16,
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-  },
-  title: {
-    fontSize: 17,
-    color: colors.dark,
-  },
+const useStyles = makeStyles((c) => ({
   content: {
-    paddingHorizontal: 24,
-    paddingTop: 12,
+    paddingHorizontal: 16,
+    paddingBottom: 20,
+  },
+  preview: {
+    height: 180,
+    borderRadius: radius.lg,
+    backgroundColor: c.brandDark,
+    padding: 20,
+    justifyContent: 'space-between',
+    marginBottom: 22,
+  },
+  previewNumber: {
+    color: '#FFFFFF',
+    fontSize: 20,
+    letterSpacing: 2,
+    fontWeight: '600',
+  },
+  previewRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  previewText: {
+    color: 'rgba(255,255,255,0.75)',
+    fontSize: 13,
+    fontWeight: '600',
   },
   row: {
     flexDirection: 'row',
-    gap: 16,
+    gap: 12,
   },
   error: {
-    color: colors.error,
+    color: c.error,
     textAlign: 'center',
     marginBottom: 10,
   },
   note: {
-    backgroundColor: colors.field,
-    borderRadius: 10,
+    flexDirection: 'row',
+    gap: 8,
+    backgroundColor: c.surfaceAlt,
+    borderRadius: radius.md,
     padding: 12,
   },
   noteText: {
-    color: colors.subtle,
-    fontSize: 12,
+    flex: 1,
+    ...type.caption,
     lineHeight: 18,
+    color: c.textMuted,
   },
   footer: {
-    paddingHorizontal: 24,
+    paddingHorizontal: 16,
     paddingTop: 10,
   },
-});
+}));

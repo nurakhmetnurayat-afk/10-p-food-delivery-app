@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { api, errorText } from '@/api/client';
+import { useAuth } from '@/constants/authcontext';
 
 type Options = {
   refetchOnFocus?: boolean;
@@ -15,7 +16,9 @@ type State<T> = {
 };
 
 export function useApi<T>(path: string | null, { refetchOnFocus = false, pollMs, skip = false }: Options = {}) {
-  const key = skip ? null : path;
+  const { ready } = useAuth();
+  const key = skip || !ready ? null : path;
+  const waiting = !ready && !skip && !!path;
   const [state, setState] = useState<State<T>>({ key: null, data: null, error: null });
   const [version, setVersion] = useState(0);
   const [reloading, setReloading] = useState(false);
@@ -77,7 +80,7 @@ export function useApi<T>(path: string | null, { refetchOnFocus = false, pollMs,
   return {
     data: current ? state.data : null,
     setData,
-    loading: !!key && (!current || reloading),
+    loading: waiting || (!!key && (!current || reloading)),
     error: current ? state.error : null,
     reload,
   };

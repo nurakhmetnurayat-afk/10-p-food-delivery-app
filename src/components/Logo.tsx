@@ -1,59 +1,41 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { colors } from '@/constants/theme';
+import { Text, View } from 'react-native';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import { makeStyles, useTheme } from '@/constants/themecontext';
 
-export default function Logo({ size = 44 }: { size?: number }) {
-  const lid = size * 0.6;
+export function LogoMark({ size = 48 }: { size?: number }) {
+  const { colors } = useTheme();
   return (
-    <View style={styles.row}>
-      <Text style={[styles.text, { fontSize: size }]}>F</Text>
-      <View style={styles.o}>
-        <View style={[styles.cloche, { width: lid, top: -size * 0.32 }]}>
-          <View style={[styles.knob, { width: size * 0.12, height: size * 0.12, borderRadius: size }]} />
-          <View
-            style={[
-              styles.dome,
-              { width: lid * 0.82, height: lid * 0.41, borderTopLeftRadius: lid, borderTopRightRadius: lid },
-            ]}
-          />
-          <View style={[styles.plate, { width: lid, height: size * 0.08 }]} />
-        </View>
-        <Text style={[styles.text, styles.accent, { fontSize: size }]}>o</Text>
-      </View>
-      <Text style={[styles.text, { fontSize: size }]}>od</Text>
-      <Text style={[styles.text, styles.accent, { fontSize: size }]}>Go</Text>
+    <View style={{ width: size, height: size, borderRadius: size * 0.28, backgroundColor: colors.primary, overflow: 'hidden' }}>
+      <Svg width={size} height={size} viewBox="0 0 1024 1024">
+        <Circle cx={512} cy={300} r={46} fill="#FFFFFF" />
+        <Path d="M232 640 A280 280 0 0 1 792 640 Z" fill="#FFFFFF" />
+        <Rect x={180} y={660} width={664} height={64} rx={32} fill="#FFFFFF" />
+      </Svg>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+export default function Logo({ size = 40, light }: { size?: number; light?: boolean }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  return (
+    <View style={styles.row}>
+      <LogoMark size={size * 1.3} />
+      <Text style={[styles.text, { fontSize: size, color: light ? colors.onBrandDark : colors.text }]}>
+        Food<Text style={{ color: colors.primary }}>Go</Text>
+      </Text>
+    </View>
+  );
+}
+
+const useStyles = makeStyles(() => ({
   row: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
+    alignItems: 'center',
+    gap: 12,
   },
   text: {
     fontWeight: '800',
-    color: colors.dark,
-    letterSpacing: -0.5,
+    letterSpacing: -0.8,
   },
-  accent: {
-    color: colors.primary,
-  },
-  o: {
-    alignItems: 'center',
-  },
-  cloche: {
-    position: 'absolute',
-    alignItems: 'center',
-  },
-  knob: {
-    backgroundColor: colors.primary,
-    marginBottom: 1,
-  },
-  dome: {
-    backgroundColor: colors.primary,
-  },
-  plate: {
-    backgroundColor: colors.primary,
-    borderRadius: 4,
-  },
-});
+}));

@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, TextInputInstance, View } from 'react-native';
+import { Pressable, Text, TextInput, TextInputInstance, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import AuthLayout from '@/components/AuthLayout';
 import Button from '@/components/Button';
 import { api, errorText } from '@/api/client';
-import { colors, radius } from '@/constants/theme';
+import { radius } from '@/constants/theme';
+import { makeStyles } from '@/constants/themecontext';
 
 const LENGTH = 4;
 const RESEND_SECONDS = 50;
 
 export default function Verification() {
+  const styles = useStyles();
   const params = useLocalSearchParams<{ email: string; devCode?: string }>();
   const email = params.email ?? '';
   const [devCode, setDevCode] = useState(params.devCode ?? '');
@@ -123,14 +125,14 @@ export default function Verification() {
           </Text>
         </View>
       )}
-      <Button title={loading ? 'Проверяем…' : 'Подтвердить'} onPress={submit} disabled={!complete || loading} />
+      <Button title="Подтвердить" onPress={submit} loading={loading} disabled={!complete} />
     </AuthLayout>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   email: {
-    color: colors.white,
+    color: c.text,
     fontWeight: '700',
   },
   top: {
@@ -141,19 +143,19 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 13,
-    color: colors.text,
+    color: c.text,
     textTransform: 'uppercase',
   },
   timer: {
     fontSize: 13,
-    color: colors.text,
+    color: c.text,
   },
   bold: {
     fontWeight: '700',
   },
   resend: {
     fontSize: 13,
-    color: colors.primary,
+    color: c.primary,
     fontWeight: '700',
     textDecorationLine: 'underline',
   },
@@ -166,39 +168,39 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: radius.sm,
-    backgroundColor: colors.field,
+    backgroundColor: c.surfaceAlt,
     textAlign: 'center',
     fontSize: 22,
     fontWeight: '700',
-    color: colors.text,
+    color: c.text,
     borderWidth: 1.5,
     borderColor: 'transparent',
   },
   cellFocused: {
-    borderColor: colors.primary,
-    backgroundColor: colors.white,
+    borderColor: c.primary,
+    backgroundColor: c.surface,
   },
   cellFilled: {
-    backgroundColor: colors.primarySoft,
+    backgroundColor: c.primarySoft,
   },
   cellError: {
-    borderColor: colors.error,
+    borderColor: c.error,
   },
   error: {
-    color: colors.error,
+    color: c.error,
     fontSize: 14,
     textAlign: 'center',
     marginBottom: 14,
   },
   devBox: {
-    backgroundColor: colors.field,
+    backgroundColor: c.surfaceAlt,
     borderRadius: radius.sm,
     padding: 12,
     marginBottom: 20,
   },
   devText: {
     fontSize: 13,
-    color: colors.subtle,
+    color: c.textMuted,
     lineHeight: 19,
   },
-});
+}));

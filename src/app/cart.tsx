@@ -1,26 +1,29 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Promo, Restaurant } from '@/api/types';
 import { api, errorText } from '@/api/client';
-import { EmptyState, FoodImage, Header, Screen, Stepper } from '@/components/ui';
+import Button from '@/components/Button';
+import Icon from '@/components/Icon';
+import { EmptyState, FoodImage, Header, IconButton, Screen, Stepper } from '@/components/ui';
 import { useAuth } from '@/constants/authcontext';
 import { useCart } from '@/constants/cartcontext';
-import { colors, money, radius } from '@/constants/theme';
+import { money, radius, type } from '@/constants/theme';
+import { makeStyles, useTheme } from '@/constants/themecontext';
 import { useApi } from '@/hooks/useApi';
+import { confirm } from '@/utils/dialog';
 
 export default function CartScreen() {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
-  const { items, address, updateQuantity, removeFromCart, totalPrice, discount, promo, setPromo, restaurantId } = useCart();
+  const { items, address, updateQuantity, clearCart, totalPrice, discount, promo, setPromo, restaurantId } = useCart();
   const restaurant = useApi<Restaurant>(restaurantId ? `/restaurants/${restaurantId}` : null);
-  const [editing, setEditing] = useState(false);
   const [comment, setComment] = useState('');
   const [code, setCode] = useState('');
   const [promoError, setPromoError] = useState('');
-  const [breakdown, setBreakdown] = useState(false);
 
   const deliveryFee = restaurant.data?.deliveryFee ?? 0;
   const total = totalPrice + deliveryFee - discount;
@@ -35,6 +38,10 @@ export default function CartScreen() {
     }
   };
 
+  const clear = async () => {
+    if (await confirm('Очистить корзину?', 'Все блюда будут удалены из корзины.', 'Очистить')) clearCart();
+  };
+
   const checkout = () => {
     if (!user) return router.push('/login');
     if (!address.trim()) return router.push('/addresses');
@@ -45,319 +52,246 @@ export default function CartScreen() {
     return (
       <Screen>
         <Header title="Корзина" />
-        <EmptyState emoji="🛍️" title="Корзина пуста" text="Добавьте блюда из любимого ресторана" action="Перейти в меню" onAction={() => router.replace('/home')} />
+        <EmptyState icon="bag" title="В корзине пусто" text="Добавьте блюда из любимого ресторана" action="Выбрать ресторан" onAction={() => router.navigate('/home')} />
       </Screen>
     );
   }
 
   return (
-    <Screen dark>
-      <StatusBar style="light" />
-      <Header
-        title="Корзина"
-        light
-        right={
-          <Pressable onPress={() => setEditing((v) => !v)} hitSlop={8}>
-            <Text style={[styles.edit, editing && { color: colors.success }]}>{editing ? 'ГОТОВО' : 'ИЗМЕНИТЬ'}</Text>
-          </Pressable>
-        }
-      />
+    <Screen>
+      <Header title="Корзина" right={<IconButton icon="trash" variant="plain" onPress={clear} label="Очистить корзину" />} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          {!!restaurant.data && (
+            <Pressable style={styles.restaurant} onPress={() => router.push({ pathname: '/restaurant/[id]', params: { id: restaurant.data!.id } })}>
+              <FoodImage uri={restaurant.data.image} icon="store" style={styles.restaurantImage} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.restaurantName}>{restaurant.data.name}</Text>
+                <Text style={styles.restaurantSub}>{restaurant.data.deliveryTime}</Text>
+              </View>
+              <Icon name="chevron-right" size={18} color={colors.textFaint} />
+            </Pressable>
+          )}
+
           {items.map((item) => (
             <View key={item.key} style={styles.item}>
-              <FoodImage uri={item.dish.image} emoji={item.dish.emoji} style={styles.itemImage} emojiSize={40} />
+              <FoodImage uri={item.dish.image} icon={item.dish.category === 'drinks' ? 'drink' : 'dish'} style={styles.itemImage} />
               <View style={styles.itemInfo}>
                 <Text style={styles.itemName} numberOfLines={2}>
                   {item.dish.name}
                 </Text>
+                {!!item.size && <Text style={styles.itemSize}>{item.size.label}</Text>}
                 <Text style={styles.itemPrice}>{money(item.price * item.quantity)}</Text>
-                <View style={styles.itemBottom}>
-                  <Text style={styles.itemSize}>{item.size?.label ?? ''}</Text>
-                  <Stepper value={item.quantity} onMinus={() => updateQuantity(item.key, -1)} onPlus={() => updateQuantity(item.key, 1)} />
-                </View>
               </View>
-              {editing && (
-                <Pressable style={styles.remove} onPress={() => removeFromCart(item.key)} hitSlop={8} accessibilityLabel="Удалить">
-                  <Text style={styles.removeText}>✕</Text>
-                </Pressable>
-              )}
+              <Stepper value={item.quantity} onMinus={() => updateQuantity(item.key, -1)} onPlus={() => updateQuantity(item.key, 1)} />
             </View>
           ))}
 
-          <TextInput
-            style={styles.comment}
-            value={comment}
-            onChangeText={setComment}
-            placeholder="Комментарий курьеру: подъезд, этаж, код домофона"
-            placeholderTextColor="#7C7C8A"
-          />
-        </ScrollView>
-
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + 20 }]}>
-          <View style={styles.sheetRow}>
-            <Text style={styles.sheetLabel}>АДРЕС ДОСТАВКИ</Text>
-            <Pressable onPress={() => router.push('/addresses')} hitSlop={8}>
-              <Text style={styles.link}>ИЗМЕНИТЬ</Text>
-            </Pressable>
-          </View>
-          <Pressable style={styles.address} onPress={() => router.push('/addresses')}>
-            <Text style={[styles.addressText, !address && { color: colors.muted }]} numberOfLines={1}>
+          <Text style={styles.sectionLabel}>Доставка</Text>
+          <Pressable style={styles.field} onPress={() => router.push('/addresses')}>
+            <Icon name="pin" size={20} color={colors.textMuted} />
+            <Text style={[styles.fieldText, !address && { color: colors.textFaint }]} numberOfLines={1}>
               {address || 'Выберите адрес доставки'}
             </Text>
+            <Icon name="chevron-right" size={18} color={colors.textFaint} />
           </Pressable>
+          <View style={[styles.field, { marginTop: 8 }]}>
+            <Icon name="message" size={20} color={colors.textMuted} />
+            <TextInput
+              style={styles.fieldInput}
+              value={comment}
+              onChangeText={setComment}
+              placeholder="Комментарий курьеру"
+              placeholderTextColor={colors.textFaint}
+            />
+          </View>
 
+          <Text style={styles.sectionLabel}>Промокод</Text>
           {promo ? (
-            <View style={styles.promoApplied}>
-              <Text style={styles.promoAppliedText}>
-                🎉 {promo.code}: −{promo.percent}%
+            <View style={[styles.field, { backgroundColor: colors.successSoft }]}>
+              <Icon name="promo" size={20} color={colors.success} />
+              <Text style={[styles.fieldText, { color: colors.success, fontWeight: '700' }]}>
+                {promo.code} · −{promo.percent}%
               </Text>
-              <Pressable onPress={() => setPromo(null)} hitSlop={8}>
-                <Text style={styles.link}>УБРАТЬ</Text>
+              <Pressable onPress={() => setPromo(null)} hitSlop={8} accessibilityLabel="Убрать промокод">
+                <Icon name="close" size={18} color={colors.success} />
               </Pressable>
             </View>
           ) : (
-            <View style={styles.promoRow}>
+            <View style={styles.field}>
+              <Icon name="promo" size={20} color={colors.textMuted} />
               <TextInput
-                style={styles.promoInput}
+                style={styles.fieldInput}
                 value={code}
                 onChangeText={(v) => {
                   setCode(v);
                   setPromoError('');
                 }}
-                placeholder="Промокод"
-                placeholderTextColor={colors.muted}
+                placeholder="Введите промокод"
+                placeholderTextColor={colors.textFaint}
                 autoCapitalize="characters"
+                onSubmitEditing={applyPromo}
               />
-              <Pressable style={[styles.promoBtn, !code.trim() && { opacity: 0.5 }]} disabled={!code.trim()} onPress={applyPromo}>
-                <Text style={styles.promoBtnText}>OK</Text>
-              </Pressable>
+              {!!code.trim() && (
+                <Pressable onPress={applyPromo} hitSlop={8}>
+                  <Text style={styles.apply}>Применить</Text>
+                </Pressable>
+              )}
             </View>
           )}
           {!!promoError && <Text style={styles.promoError}>{promoError}</Text>}
 
-          {breakdown && (
-            <View style={styles.breakdown}>
-              <Line label="Блюда" value={money(totalPrice)} />
-              <Line label="Доставка" value={deliveryFee ? money(deliveryFee) : 'Бесплатно'} />
-              {discount > 0 && <Line label="Скидка" value={`−${money(discount)}`} accent />}
-            </View>
-          )}
-
-          <View style={styles.totalRow}>
-            <Text style={styles.totalLabel}>ИТОГО:</Text>
-            <Text style={styles.total}>{money(total)}</Text>
-            <Pressable onPress={() => setBreakdown((v) => !v)} hitSlop={8} style={{ marginLeft: 'auto' }}>
-              <Text style={styles.link}>{breakdown ? 'Скрыть' : 'Подробнее'} ›</Text>
-            </Pressable>
+          <View style={styles.summary}>
+            <Line label="Блюда" value={money(totalPrice)} />
+            <Line label="Доставка" value={deliveryFee ? money(deliveryFee) : 'Бесплатно'} />
+            {discount > 0 && <Line label="Скидка по промокоду" value={`−${money(discount)}`} accent />}
+            <View style={styles.divider} />
+            <Line label="Итого" value={money(total)} strong />
           </View>
+        </ScrollView>
 
-          <Pressable style={styles.checkout} onPress={checkout}>
-            <Text style={styles.checkoutText}>ОФОРМИТЬ ЗАКАЗ</Text>
-          </Pressable>
+        <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
+          <Button title="Оформить заказ" right={money(total)} onPress={checkout} />
         </View>
       </KeyboardAvoidingView>
     </Screen>
   );
 }
 
-function Line({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
+function Line({ label, value, accent, strong }: { label: string; value: string; accent?: boolean; strong?: boolean }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   return (
     <View style={styles.line}>
-      <Text style={styles.lineLabel}>{label}</Text>
-      <Text style={[styles.lineValue, accent && { color: colors.success }]}>{value}</Text>
+      <Text style={[styles.lineLabel, strong && styles.lineStrong]}>{label}</Text>
+      <Text style={[styles.lineValue, strong && styles.lineStrong, accent && { color: colors.success }]}>{value}</Text>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  edit: {
-    color: colors.primary,
-    fontWeight: '700',
-    fontSize: 14,
-    textDecorationLine: 'underline',
+const useStyles = makeStyles((c) => ({
+  content: {
+    paddingHorizontal: 16,
+    paddingBottom: 24,
   },
-  list: {
-    paddingHorizontal: 24,
-    paddingBottom: 20,
+  restaurant: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingBottom: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: c.border,
+    marginBottom: 4,
+  },
+  restaurantImage: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.sm,
+  },
+  restaurantName: {
+    ...type.h3,
+    color: c.text,
+  },
+  restaurantSub: {
+    ...type.caption,
+    color: c.textMuted,
   },
   item: {
     flexDirection: 'row',
-    gap: 18,
-    marginTop: 18,
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 12,
   },
   itemImage: {
-    width: 120,
-    height: 108,
-    borderRadius: 25,
+    width: 72,
+    height: 72,
+    borderRadius: radius.md,
   },
   itemInfo: {
     flex: 1,
-    justifyContent: 'space-between',
   },
   itemName: {
-    color: colors.white,
-    fontSize: 17,
-  },
-  itemPrice: {
-    color: colors.white,
-    fontSize: 19,
-    fontWeight: '700',
-  },
-  itemBottom: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    ...type.body,
+    color: c.text,
   },
   itemSize: {
-    color: '#7C7C8A',
-    fontSize: 15,
+    ...type.caption,
+    color: c.textMuted,
+    marginTop: 2,
   },
-  remove: {
-    position: 'absolute',
-    right: 0,
-    top: 0,
-    width: 27,
-    height: 27,
-    borderRadius: 14,
-    backgroundColor: colors.error,
-    alignItems: 'center',
-    justifyContent: 'center',
+  itemPrice: {
+    marginTop: 4,
+    ...type.bodyStrong,
+    color: c.text,
   },
-  removeText: {
-    color: colors.white,
-    fontSize: 12,
-    fontWeight: '800',
+  sectionLabel: {
+    marginTop: 22,
+    marginBottom: 10,
+    ...type.h3,
+    color: c.text,
   },
-  comment: {
-    marginTop: 24,
-    borderRadius: radius.sm,
-    backgroundColor: colors.darkCard,
-    color: colors.white,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    fontSize: 14,
-  },
-  sheet: {
-    backgroundColor: colors.white,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingHorizontal: 24,
-    paddingTop: 24,
-  },
-  sheetRow: {
+  field: {
+    minHeight: 52,
+    borderRadius: radius.md,
+    backgroundColor: c.surfaceAlt,
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-  },
-  sheetLabel: {
-    fontSize: 13,
-    color: colors.muted,
-  },
-  link: {
-    color: colors.primary,
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  address: {
-    marginTop: 10,
-    height: 56,
-    borderRadius: radius.sm,
-    backgroundColor: colors.field,
-    paddingHorizontal: 18,
-    justifyContent: 'center',
-  },
-  addressText: {
-    fontSize: 15,
-    color: colors.subtle,
-  },
-  promoRow: {
-    flexDirection: 'row',
+    paddingHorizontal: 14,
     gap: 10,
-    marginTop: 12,
   },
-  promoInput: {
+  fieldText: {
     flex: 1,
-    height: 48,
-    borderRadius: radius.sm,
-    backgroundColor: colors.field,
-    paddingHorizontal: 16,
-    fontSize: 14,
-    color: colors.dark,
+    ...type.body,
+    color: c.text,
   },
-  promoBtn: {
-    width: 60,
-    borderRadius: radius.sm,
-    backgroundColor: colors.dark,
-    alignItems: 'center',
-    justifyContent: 'center',
+  fieldInput: {
+    flex: 1,
+    height: 52,
+    fontSize: 15,
+    color: c.text,
   },
-  promoBtnText: {
-    color: colors.white,
+  apply: {
+    color: c.primary,
     fontWeight: '700',
+    fontSize: 14,
   },
   promoError: {
-    color: colors.error,
+    color: c.error,
     fontSize: 13,
     marginTop: 6,
   },
-  promoApplied: {
-    marginTop: 12,
-    height: 48,
-    borderRadius: radius.sm,
-    backgroundColor: colors.successSoft,
-    paddingHorizontal: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  summary: {
+    marginTop: 22,
+    backgroundColor: c.surfaceAlt,
+    borderRadius: radius.lg,
+    padding: 16,
+    gap: 10,
   },
-  promoAppliedText: {
-    color: colors.success,
-    fontWeight: '700',
-  },
-  breakdown: {
-    marginTop: 14,
-    gap: 6,
+  divider: {
+    height: 1,
+    backgroundColor: c.border,
   },
   line: {
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
   lineLabel: {
-    color: colors.subtle,
-    fontSize: 14,
+    ...type.body,
+    color: c.textMuted,
   },
   lineValue: {
-    color: colors.dark,
-    fontSize: 14,
-    fontWeight: '600',
+    ...type.body,
+    color: c.text,
   },
-  totalRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginTop: 18,
+  lineStrong: {
+    ...type.h3,
+    color: c.text,
   },
-  totalLabel: {
-    color: colors.muted,
-    fontSize: 14,
+  footer: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: c.border,
+    backgroundColor: c.bg,
   },
-  total: {
-    color: colors.dark,
-    fontSize: 28,
-  },
-  checkout: {
-    marginTop: 18,
-    height: 62,
-    borderRadius: radius.md,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  checkoutText: {
-    color: colors.white,
-    fontWeight: '700',
-    fontSize: 14,
-    letterSpacing: 0.6,
-  },
-});
+}));

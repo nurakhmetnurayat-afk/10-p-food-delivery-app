@@ -1,20 +1,17 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import type { AppNotification } from '@/api/types';
-import { EmptyState, ErrorState, FoodImage, Header, Loading, Screen } from '@/components/ui';
-import { colors } from '@/constants/theme';
+import Icon from '@/components/Icon';
+import { EmptyState, ErrorState, Header, Loading, Screen } from '@/components/ui';
+import { type } from '@/constants/theme';
+import { makeStyles, useTheme } from '@/constants/themecontext';
 import { useApi } from '@/hooks/useApi';
 import { dateText } from '@/utils/dialog';
-
-const ICONS: Record<AppNotification['status'], string> = {
-  accepted: '🧾',
-  cooking: '👨‍🍳',
-  on_the_way: '🛵',
-  delivered: '✅',
-  cancelled: '✖️',
-};
+import { STATUS_ICONS, statusColors } from '@/utils/status';
 
 export default function Notifications() {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const { data, loading, error, reload } = useApi<AppNotification[]>('/notifications', { refetchOnFocus: true, pollMs: 10000 });
 
   return (
@@ -25,67 +22,61 @@ export default function Notifications() {
       ) : error ? (
         <ErrorState message={error} onRetry={() => reload()} />
       ) : !data?.length ? (
-        <EmptyState emoji="🔔" title="Уведомлений нет" text="Здесь появятся статусы ваших заказов" />
+        <EmptyState icon="bell" title="Уведомлений нет" text="Здесь появятся статусы ваших заказов" />
       ) : (
         <ScrollView contentContainerStyle={styles.list}>
-          {data.map((n) => (
-            <Pressable key={n.id} style={styles.row} onPress={() => router.push({ pathname: '/track/[id]', params: { id: n.orderId } })}>
-              <View style={styles.icon}>
-                <Text style={{ fontSize: 22 }}>{ICONS[n.status]}</Text>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.title}>{n.text}</Text>
-                <Text style={styles.text}>{n.title}</Text>
+          {data.map((n) => {
+            const sc = statusColors(colors, n.status);
+            return (
+              <Pressable key={n.id} style={styles.row} onPress={() => router.push({ pathname: '/track/[id]', params: { id: n.orderId } })}>
+                <View style={[styles.icon, { backgroundColor: sc.bg }]}>
+                  <Icon name={STATUS_ICONS[n.status]} size={20} color={sc.fg} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.title}>{n.text}</Text>
+                  <Text style={styles.text}>{n.title}</Text>
+                </View>
                 <Text style={styles.time}>{dateText(n.at)}</Text>
-              </View>
-              <FoodImage uri={n.image} emoji="🍽️" style={styles.image} />
-            </Pressable>
-          ))}
+              </Pressable>
+            );
+          })}
         </ScrollView>
       )}
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   list: {
-    paddingHorizontal: 24,
+    paddingHorizontal: 16,
     paddingBottom: 30,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    paddingVertical: 14,
+    gap: 12,
+    paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#F0F4F9',
+    borderBottomColor: c.border,
   },
   icon: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    backgroundColor: colors.primarySoft,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },
   title: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: colors.dark,
+    ...type.bodyStrong,
+    color: c.text,
   },
   text: {
-    fontSize: 13,
-    color: colors.subtle,
+    ...type.caption,
+    color: c.textMuted,
     marginTop: 2,
   },
   time: {
-    fontSize: 11,
-    color: colors.muted,
-    marginTop: 4,
+    ...type.small,
+    color: c.textFaint,
   },
-  image: {
-    width: 50,
-    height: 50,
-    borderRadius: 10,
-  },
-});
+}));

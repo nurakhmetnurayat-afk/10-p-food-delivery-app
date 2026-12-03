@@ -1,28 +1,31 @@
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors } from '@/constants/theme';
+import { Pressable, Text, View } from 'react-native';
+import { radius } from '@/constants/theme';
+import { makeStyles } from '@/constants/themecontext';
+import { notify } from '@/utils/dialog';
 
 const providers = [
-  { id: 'google', label: 'G', name: 'Google', bg: colors.white, color: '#4285F4', border: true },
-  { id: 'vk', label: 'VK', name: 'VK', bg: '#0077FF', color: colors.white, border: false },
-  { id: 'yandex', label: 'Я', name: 'Яндекс', bg: '#FC3F1D', color: colors.white, border: false },
+  { id: 'google', label: 'Google' },
+  { id: 'vk', label: 'VK ID' },
+  { id: 'yandex', label: 'Яндекс ID' },
 ];
 
 export default function SocialButtons() {
+  const styles = useStyles();
   return (
     <View style={styles.wrap}>
-      <Text style={styles.or}>или войдите через</Text>
+      <View style={styles.dividerRow}>
+        <View style={styles.line} />
+        <Text style={styles.or}>или</Text>
+        <View style={styles.line} />
+      </View>
       <View style={styles.row}>
         {providers.map((p) => (
           <Pressable
             key={p.id}
-            onPress={() => Alert.alert(p.name, 'Вход через этот сервис появится позже')}
-            style={({ pressed }) => [
-              styles.btn,
-              { backgroundColor: p.bg, borderWidth: p.border ? 1.5 : 0 },
-              pressed && styles.pressed,
-            ]}
+            onPress={() => notify(p.label, 'Вход через этот сервис появится позже')}
+            style={({ pressed }) => [styles.btn, pressed && styles.pressed]}
           >
-            <Text style={[styles.label, { color: p.color }]}>{p.label}</Text>
+            <Text style={styles.label}>{p.label}</Text>
           </Pressable>
         ))}
       </View>
@@ -30,33 +33,44 @@ export default function SocialButtons() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   wrap: {
-    marginTop: 22,
+    marginTop: 24,
+  },
+  dividerRow: {
+    flexDirection: 'row',
     alignItems: 'center',
+    gap: 12,
+  },
+  line: {
+    flex: 1,
+    height: 1,
+    backgroundColor: c.border,
   },
   or: {
-    color: colors.muted,
-    fontSize: 15,
+    color: c.textFaint,
+    fontSize: 13,
   },
   row: {
     flexDirection: 'row',
-    gap: 28,
+    gap: 10,
     marginTop: 16,
   },
   btn: {
-    width: 62,
-    height: 62,
-    borderRadius: 31,
-    borderColor: colors.border,
+    flex: 1,
+    height: 46,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: c.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
   pressed: {
-    opacity: 0.8,
+    backgroundColor: c.surfaceAlt,
   },
   label: {
-    fontSize: 20,
-    fontWeight: '800',
+    fontSize: 14,
+    fontWeight: '600',
+    color: c.text,
   },
-});
+}));

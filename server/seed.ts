@@ -1,6 +1,7 @@
 import type { Category, Courier, Dish, Promo, Restaurant, Size } from './types.ts';
 
 const img = (file: string): string => `https://www.themealdb.com/images/media/meals/${file}`;
+const drink = (file: string): string => `https://www.thecocktaildb.com/images/media/drink/${file}`;
 
 export const categories: Category[] = [
   { id: 'burgers', name: 'Бургеры', emoji: '🍔' },
@@ -90,10 +91,10 @@ export const dishes: Dish[] = [
   { id: 'd24', restaurantId: 'sweet-day', category: 'desserts', name: 'Шоколадные брауни', price: 1290, emoji: '🍫', image: img('yypvst1511386427.jpg'), description: 'Влажные брауни с малиной.' },
   { id: 'd25', restaurantId: 'sweet-day', category: 'desserts', name: 'Яблочный пирог', price: 1190, emoji: '🥧', image: img('c0gmo31766594751.jpg'), description: 'Тёплый пирог с яблоками и корицей.' },
 
-  { id: 'd26', restaurantId: 'burger-lab', category: 'drinks', name: 'Кола', price: 590, emoji: '🥤', image: null, description: 'Охлаждённая кола, 0,5 л.' },
-  { id: 'd27', restaurantId: 'sweet-day', category: 'drinks', name: 'Лимонад манго-маракуйя', price: 1190, emoji: '🍹', image: null, description: 'Домашний лимонад из пюре манго и маракуйи, 0,5 л.' },
-  { id: 'd28', restaurantId: 'sweet-day', category: 'drinks', name: 'Капучино', price: 990, emoji: '☕', image: null, description: 'Двойной эспрессо и молочная пена, 300 мл.' },
-  { id: 'd29', restaurantId: 'dastarkhan', category: 'drinks', name: 'Айран', price: 490, emoji: '🥛', image: null, description: 'Освежающий кисломолочный напиток, 0,5 л.' },
+  { id: 'd26', restaurantId: 'burger-lab', category: 'drinks', name: 'Клубничный лимонад', price: 790, emoji: '🍓', image: drink('spvvxp1468924425.jpg'), description: 'Домашний лимонад с клубникой и мятой, 0,5 л.' },
+  { id: 'd27', restaurantId: 'sweet-day', category: 'drinks', name: 'Манговый смузи', price: 1190, emoji: '🥭', image: drink('vdp2do1487603520.jpg'), description: 'Смузи из манго и апельсина, 0,4 л.' },
+  { id: 'd28', restaurantId: 'sweet-day', category: 'drinks', name: 'Айс-кофе', price: 990, emoji: '☕', image: drink('ytprxy1454513855.jpg'), description: 'Холодный кофе с молоком и льдом, 0,4 л.' },
+  { id: 'd29', restaurantId: 'dastarkhan', category: 'drinks', name: 'Айран', price: 490, emoji: '🥛', image: drink('9jeifz1487603885.jpg'), description: 'Освежающий кисломолочный напиток, 0,5 л.' },
 ];
 
 const descriptions: Record<string, string> = {

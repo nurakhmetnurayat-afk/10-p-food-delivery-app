@@ -1,13 +1,16 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import type { Review } from '@/api/types';
+import Avatar from '@/components/Avatar';
 import { EmptyState, ErrorState, Header, Loading, Screen, Stars } from '@/components/ui';
-import { colors } from '@/constants/theme';
+import { CHEF_HOME } from '@/constants/routes';
+import { radius, type } from '@/constants/theme';
+import { makeStyles } from '@/constants/themecontext';
 import { useApi } from '@/hooks/useApi';
 import { dateText } from '@/utils/dialog';
-import { CHEF_HOME } from '@/constants/routes';
 
 export default function ChefReviews() {
+  const styles = useStyles();
   const { data, loading, error, reload } = useApi<Review[]>('/chef/reviews', { refetchOnFocus: true });
 
   return (
@@ -18,21 +21,21 @@ export default function ChefReviews() {
       ) : error ? (
         <ErrorState message={error} onRetry={() => reload()} />
       ) : !data?.length ? (
-        <EmptyState emoji="⭐" title="Отзывов пока нет" text="Клиенты могут оценить доставленный заказ в разделе «Мои заказы»" />
+        <EmptyState icon="star" title="Отзывов пока нет" text="Клиенты могут оценить доставленный заказ в разделе «Заказы»" />
       ) : (
         <ScrollView contentContainerStyle={styles.list}>
           {data.map((r) => (
-            <View key={r.id} style={styles.item}>
-              <View style={styles.avatar}>
-                <Text style={styles.avatarText}>{r.userName[0]}</Text>
+            <View key={r.id} style={styles.card}>
+              <View style={styles.top}>
+                <Avatar name={r.userName} size={36} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.name}>{r.userName}</Text>
+                  <Text style={styles.date}>{dateText(r.createdAt)}</Text>
+                </View>
+                <Stars value={r.rating} size={14} />
               </View>
-              <View style={styles.card}>
-                <Text style={styles.date}>{dateText(r.createdAt)}</Text>
-                <Text style={styles.title}>{r.title}</Text>
-                <Stars value={r.rating} size={16} />
-                {!!r.text && <Text style={styles.text}>{r.text}</Text>}
-                <Text style={styles.author}>— {r.userName}</Text>
-              </View>
+              <Text style={styles.title}>{r.title}</Text>
+              {!!r.text && <Text style={styles.text}>{r.text}</Text>}
             </View>
           ))}
         </ScrollView>
@@ -41,52 +44,39 @@ export default function ChefReviews() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   list: {
-    paddingHorizontal: 24,
+    paddingHorizontal: 16,
     paddingBottom: 30,
-    gap: 16,
-  },
-  item: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: '#FFC6AE',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: {
-    fontWeight: '800',
-    color: colors.primary,
-    fontSize: 18,
+    gap: 10,
   },
   card: {
-    flex: 1,
-    backgroundColor: '#F6F8FA',
-    borderRadius: 16,
+    backgroundColor: c.surfaceAlt,
+    borderRadius: radius.lg,
     padding: 14,
-    gap: 6,
+  },
+  top: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  name: {
+    ...type.bodyStrong,
+    color: c.text,
   },
   date: {
-    fontSize: 12,
-    color: colors.muted,
+    ...type.small,
+    color: c.textMuted,
   },
   title: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: colors.dark,
+    marginTop: 10,
+    ...type.bodyStrong,
+    color: c.text,
   },
   text: {
-    fontSize: 13,
+    marginTop: 4,
+    ...type.caption,
     lineHeight: 19,
-    color: colors.subtle,
+    color: c.textMuted,
   },
-  author: {
-    fontSize: 12,
-    color: colors.muted,
-  },
-});
+}));

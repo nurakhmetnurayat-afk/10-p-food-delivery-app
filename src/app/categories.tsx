@@ -1,16 +1,18 @@
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import type { Category } from '@/api/types';
-import { CategoryCard } from '@/components/cards';
+import { CategoryTile } from '@/components/cards';
 import { ErrorState, Header, Loading, Screen } from '@/components/ui';
+import { makeStyles } from '@/constants/themecontext';
 import { useApi } from '@/hooks/useApi';
 
 export default function Categories() {
+  const styles = useStyles();
   const { data, loading, error, reload } = useApi<Category[]>('/categories');
 
   return (
     <Screen>
-      <Header title="Все категории" />
+      <Header title="Категории" />
       {loading ? (
         <Loading />
       ) : error ? (
@@ -19,13 +21,7 @@ export default function Categories() {
         <ScrollView contentContainerStyle={styles.grid}>
           {data?.map((c) => (
             <View key={c.id} style={styles.cell}>
-              <CategoryCard
-                name={c.name}
-                image={c.image}
-                emoji={c.emoji}
-                minPrice={c.minPrice}
-                onPress={() => router.push({ pathname: '/category/[id]', params: { id: c.id } })}
-              />
+              <CategoryTile category={c} onPress={() => router.push({ pathname: '/category/[id]', params: { id: c.id } })} />
             </View>
           ))}
         </ScrollView>
@@ -34,16 +30,16 @@ export default function Categories() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(() => ({
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    paddingHorizontal: 24,
+    paddingHorizontal: 12,
     paddingBottom: 30,
+    rowGap: 18,
   },
   cell: {
-    width: '48%',
+    width: '33.33%',
     alignItems: 'center',
   },
-});
+}));

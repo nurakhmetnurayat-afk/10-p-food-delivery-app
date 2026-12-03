@@ -10,6 +10,7 @@ interface AuthContextType {
   applySession: (result: AuthResult) => Promise<User>;
   logout: () => Promise<void>;
   updateProfile: (data: Partial<Pick<User, 'name' | 'phone' | 'address' | 'bio'>>) => Promise<User>;
+  setAvatar: (image: string | null) => Promise<User>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -65,8 +66,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return me;
   }, []);
 
+  const setAvatar = useCallback(async (image: string | null) => {
+    const { user: me } = image
+      ? await api.put<{ user: User }>('/auth/avatar', { image })
+      : await api.delete<{ user: User }>('/auth/avatar');
+    setUser(me);
+    return me;
+  }, []);
+
   return (
-    <AuthContext.Provider value={{ user, ready, login, register, applySession, logout, updateProfile }}>
+    <AuthContext.Provider value={{ user, ready, login, register, applySession, logout, updateProfile, setAvatar }}>
       {children}
     </AuthContext.Provider>
   );

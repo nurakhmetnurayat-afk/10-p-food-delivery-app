@@ -1,62 +1,73 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { colors } from '@/constants/theme';
+import { View } from 'react-native';
+import Icon from './Icon';
+import type { IconName } from './Icon';
+import { FoodImage } from './ui';
+import { makeStyles, useTheme } from '@/constants/themecontext';
 
-const spots = [
-  { top: 6, left: 30, rotate: '-12deg' },
-  { top: 0, left: 120, rotate: '8deg' },
-  { top: 20, right: 24, rotate: '14deg' },
-  { top: 120, left: 0, rotate: '-6deg' },
-  { top: 130, right: 0, rotate: '10deg' },
-];
-
-export default function SlideArt({ hero, items }: { hero: string; items: string[] }) {
+export default function SlideArt({ hero, side, badge }: { hero: string; side: [string, string]; badge: IconName }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   return (
     <View style={styles.wrap}>
-      <View style={styles.circle} />
-      {items.map((item, i) => {
-        const { rotate, ...pos } = spots[i % spots.length];
-        return (
-          <Text key={i} style={[styles.item, pos, { transform: [{ rotate }] }]}>
-            {item}
-          </Text>
-        );
-      })}
-      <Text style={styles.hero}>{hero}</Text>
-      <View style={[styles.spark, { top: 70, left: 70 }]} />
-      <View style={[styles.spark, { top: 40, right: 80, backgroundColor: colors.primary }]} />
-      <View style={[styles.spark, { top: 200, left: 40, width: 6, height: 6 }]} />
+      <View style={styles.ring} />
+      <FoodImage uri={hero} style={styles.hero} />
+      <FoodImage uri={side[0]} style={[styles.small, styles.smallLeft]} />
+      <FoodImage uri={side[1]} style={[styles.small, styles.smallRight]} />
+      <View style={styles.badge}>
+        <Icon name={badge} size={26} color={colors.onPrimary} />
+      </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   wrap: {
-    width: 280,
+    width: 300,
     height: 300,
     alignItems: 'center',
-    justifyContent: 'flex-end',
+    justifyContent: 'center',
   },
-  circle: {
+  ring: {
     position: 'absolute',
-    bottom: 0,
-    width: 240,
-    height: 240,
-    borderRadius: 120,
-    backgroundColor: colors.primarySoft,
+    width: 280,
+    height: 280,
+    borderRadius: 140,
+    backgroundColor: c.primarySoft,
   },
   hero: {
-    fontSize: 130,
-    marginBottom: 20,
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    borderWidth: 6,
+    borderColor: c.bg,
   },
-  item: {
+  small: {
     position: 'absolute',
-    fontSize: 38,
+    width: 92,
+    height: 92,
+    borderRadius: 46,
+    borderWidth: 5,
+    borderColor: c.bg,
   },
-  spark: {
+  smallLeft: {
+    left: 0,
+    bottom: 18,
+  },
+  smallRight: {
+    right: 4,
+    top: 14,
+  },
+  badge: {
     position: 'absolute',
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#FFC529',
+    right: 30,
+    bottom: 26,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: c.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 4,
+    borderColor: c.bg,
   },
-});
+}));

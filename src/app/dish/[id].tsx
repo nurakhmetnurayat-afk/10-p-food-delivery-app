@@ -1,17 +1,23 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Dish, Size } from '@/api/types';
 import { api, errorText } from '@/api/client';
-import { ErrorState, FoodImage, Header, Loading, Meta, Screen, Stepper } from '@/components/ui';
+import Button from '@/components/Button';
+import Icon from '@/components/Icon';
+import { ErrorState, FoodImage, IconButton, Loading, Meta, Stepper } from '@/components/ui';
 import { useAuth } from '@/constants/authcontext';
-import { colors, money, radius } from '@/constants/theme';
+import { money, radius, type } from '@/constants/theme';
+import { makeStyles, useTheme } from '@/constants/themecontext';
 import { useAddToCart } from '@/hooks/useAddToCart';
 import { useApi } from '@/hooks/useApi';
 import { notify } from '@/utils/dialog';
 
 export default function DishScreen() {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
@@ -49,214 +55,184 @@ export default function DishScreen() {
   };
 
   return (
-    <Screen>
-      <Header title="Детали" />
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.imageBox}>
-          <FoodImage uri={dish.image} emoji={dish.emoji} style={styles.image} emojiSize={110} />
-          <Pressable style={styles.heart} onPress={toggleFavorite} hitSlop={8} accessibilityLabel="В избранное">
-            <Text style={[styles.heartText, favorite && { color: colors.white }]}>{favorite ? '♥' : '♡'}</Text>
-          </Pressable>
-        </View>
-
-        <Pressable
-          style={styles.restaurant}
-          onPress={() => router.push({ pathname: '/restaurant/[id]', params: { id: dish.restaurantId } })}
-        >
-          <Text style={styles.restaurantIcon}>🍽</Text>
-          <Text style={styles.restaurantName}>{dish.restaurant}</Text>
-        </Pressable>
-
-        <Text style={styles.name}>{dish.name}</Text>
-        <Text style={styles.description}>{dish.description}</Text>
-        <View style={{ marginTop: 20 }}>
-          <Meta rating={dish.rating} time={dish.deliveryTime} />
-        </View>
-
-        {dish.sizes.length > 0 && (
-          <View style={styles.sizes}>
-            <Text style={styles.label}>РАЗМЕР:</Text>
-            {dish.sizes.map((s) => (
-              <Pressable key={s.id} onPress={() => setSizeId(s.id)} style={[styles.size, size?.id === s.id && styles.sizeActive]}>
-                <Text style={[styles.sizeText, size?.id === s.id && styles.sizeTextActive]}>{s.label}</Text>
-              </Pressable>
-            ))}
+    <View style={styles.root}>
+      <StatusBar style="light" />
+      <ScrollView contentContainerStyle={{ paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
+        <View>
+          <FoodImage uri={dish.image} icon={dish.category === 'drinks' ? 'drink' : 'dish'} iconSize={64} style={[styles.image, { height: 320 + insets.top }]} />
+          <View style={[styles.imageButtons, { top: insets.top + 10 }]}>
+            <IconButton icon="back" variant="overlay" label="Назад" onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} />
+            <Pressable onPress={toggleFavorite} hitSlop={6} style={styles.heart} accessibilityLabel={favorite ? 'Убрать из избранного' : 'В избранное'}>
+              <Icon name="heart" size={22} color={favorite ? colors.error : colors.text} fill={favorite ? colors.error : undefined} />
+            </Pressable>
           </View>
-        )}
+        </View>
 
-        {dish.ingredients.length > 0 && (
-          <>
-            <Text style={[styles.label, { marginTop: 24 }]}>СОСТАВ</Text>
-            <View style={styles.ingredients}>
-              {dish.ingredients.map((i) => (
-                <View key={i.name} style={styles.ingredient}>
-                  <View style={styles.ingredientCircle}>
-                    <Text style={{ fontSize: 20 }}>{i.emoji}</Text>
+        <View style={styles.body}>
+          <Text style={styles.name}>{dish.name}</Text>
+          <Text style={styles.description}>{dish.description}</Text>
+
+          <Pressable style={styles.restaurant} onPress={() => router.push({ pathname: '/restaurant/[id]', params: { id: dish.restaurantId } })}>
+            <Icon name="store" size={18} color={colors.textMuted} />
+            <Text style={styles.restaurantName}>{dish.restaurant}</Text>
+            <Meta rating={dish.rating} time={dish.deliveryTime} small />
+            <Icon name="chevron-right" size={18} color={colors.textFaint} />
+          </Pressable>
+
+          {dish.sizes.length > 0 && (
+            <>
+              <Text style={styles.label}>Размер</Text>
+              <View style={styles.segment}>
+                {dish.sizes.map((s) => (
+                  <Pressable key={s.id} onPress={() => setSizeId(s.id)} style={[styles.segmentItem, size?.id === s.id && styles.segmentActive]}>
+                    <Text style={[styles.segmentText, size?.id === s.id && styles.segmentTextActive]}>{s.label}</Text>
+                    {s.extra > 0 && <Text style={styles.segmentExtra}>+{money(s.extra)}</Text>}
+                  </Pressable>
+                ))}
+              </View>
+            </>
+          )}
+
+          {dish.ingredients.length > 0 && (
+            <>
+              <Text style={styles.label}>Состав</Text>
+              <View style={styles.ingredients}>
+                {dish.ingredients.map((i) => (
+                  <View key={i.name} style={styles.ingredient}>
+                    <Text style={styles.ingredientText}>{i.name}</Text>
                   </View>
-                  <Text style={styles.ingredientName}>{i.name}</Text>
-                </View>
-              ))}
-            </View>
-          </>
-        )}
+                ))}
+              </View>
+            </>
+          )}
+        </View>
       </ScrollView>
 
-      <View style={[styles.sheet, { paddingBottom: insets.bottom + 20 }]}>
-        <View style={styles.sheetRow}>
-          <Text style={styles.price}>{money(unit * quantity)}</Text>
-          <Stepper dark value={quantity} onMinus={() => setQuantity((q) => Math.max(1, q - 1))} onPlus={() => setQuantity((q) => q + 1)} />
-        </View>
-        <Pressable style={styles.addBtn} onPress={submit}>
-          <Text style={styles.addText}>В КОРЗИНУ</Text>
-        </Pressable>
+      <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
+        <Stepper large value={quantity} onMinus={() => setQuantity((q) => Math.max(1, q - 1))} onPlus={() => setQuantity((q) => q + 1)} />
+        <Button title="Добавить" right={money(unit * quantity)} onPress={submit} style={{ flex: 1 }} />
       </View>
-    </Screen>
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
-  content: {
-    paddingHorizontal: 24,
-    paddingBottom: 30,
-  },
-  imageBox: {
-    borderRadius: 32,
-    overflow: 'hidden',
-    backgroundColor: '#FFC993',
+const useStyles = makeStyles((c) => ({
+  root: {
+    flex: 1,
+    backgroundColor: c.bg,
   },
   image: {
     width: '100%',
-    height: 184,
+  },
+  imageButtons: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
   },
   heart: {
-    position: 'absolute',
-    right: 16,
-    bottom: 16,
-    width: 37,
-    height: 37,
-    borderRadius: 19,
-    backgroundColor: 'rgba(255,255,255,0.35)',
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: c.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  heartText: {
-    fontSize: 20,
-    color: colors.white,
-  },
-  restaurant: {
-    marginTop: 22,
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    borderWidth: 1,
-    borderColor: '#E9E9E9',
-    borderRadius: 25,
+  body: {
+    marginTop: -24,
+    backgroundColor: c.bg,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
     paddingHorizontal: 16,
-    paddingVertical: 9,
-  },
-  restaurantIcon: {
-    color: colors.primary,
-  },
-  restaurantName: {
-    fontSize: 14,
-    color: colors.dark,
+    paddingTop: 22,
   },
   name: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: colors.dark,
-    marginTop: 20,
+    ...type.h1,
+    color: c.text,
   },
   description: {
-    fontSize: 14,
-    color: colors.muted,
-    lineHeight: 22,
     marginTop: 8,
+    ...type.body,
+    lineHeight: 22,
+    color: c.textMuted,
   },
-  sizes: {
+  restaurant: {
+    marginTop: 18,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    marginTop: 22,
-    flexWrap: 'wrap',
+    backgroundColor: c.surfaceAlt,
+    borderRadius: radius.md,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  restaurantName: {
+    flex: 1,
+    ...type.bodyStrong,
+    color: c.text,
   },
   label: {
-    fontSize: 13,
-    color: colors.text,
+    marginTop: 24,
+    marginBottom: 10,
+    ...type.h3,
+    color: c.text,
   },
-  size: {
-    minWidth: 52,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: '#F0F5FA',
+  segment: {
+    flexDirection: 'row',
+    backgroundColor: c.surfaceAlt,
+    borderRadius: radius.md,
+    padding: 4,
+    gap: 4,
+  },
+  segmentItem: {
+    flex: 1,
+    minHeight: 46,
+    borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 12,
+    paddingVertical: 6,
   },
-  sizeActive: {
-    backgroundColor: colors.primary,
+  segmentActive: {
+    backgroundColor: c.surface,
   },
-  sizeText: {
-    fontSize: 15,
-    color: colors.dark,
-  },
-  sizeTextActive: {
-    color: colors.white,
+  segmentText: {
+    fontSize: 14,
     fontWeight: '700',
+    color: c.textMuted,
+  },
+  segmentTextActive: {
+    color: c.text,
+  },
+  segmentExtra: {
+    fontSize: 11,
+    color: c.textFaint,
+    marginTop: 1,
   },
   ingredients: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 16,
-    marginTop: 14,
+    gap: 8,
   },
   ingredient: {
-    alignItems: 'center',
-    width: 54,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: c.border,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
   },
-  ingredientCircle: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    backgroundColor: '#FFEBE4',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ingredientName: {
-    marginTop: 6,
-    fontSize: 11,
-    color: colors.muted,
-    textAlign: 'center',
-  },
-  sheet: {
-    backgroundColor: colors.field,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingHorizontal: 24,
-    paddingTop: 22,
-  },
-  sheetRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  price: {
-    fontSize: 28,
-    color: colors.dark,
-  },
-  addBtn: {
-    marginTop: 20,
-    height: 62,
-    borderRadius: radius.md,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  addText: {
-    color: colors.white,
-    fontWeight: '700',
+  ingredientText: {
     fontSize: 14,
-    letterSpacing: 0.6,
+    color: c.text,
   },
-});
+  footer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    backgroundColor: c.bg,
+    borderTopWidth: 1,
+    borderTopColor: c.border,
+  },
+}));

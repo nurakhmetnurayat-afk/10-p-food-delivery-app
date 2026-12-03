@@ -1,20 +1,24 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Card } from '@/api/types';
 import { api, errorText } from '@/api/client';
 import Button from '@/components/Button';
-import { EmptyState, ErrorState, Header, Loading, Screen } from '@/components/ui';
-import { colors } from '@/constants/theme';
+import Icon from '@/components/Icon';
+import { EmptyState, ErrorState, Header, IconButton, Loading, Screen } from '@/components/ui';
+import { radius, type } from '@/constants/theme';
+import { makeStyles, useTheme } from '@/constants/themecontext';
 import { useApi } from '@/hooks/useApi';
 import { confirm, notify } from '@/utils/dialog';
 
 export default function Cards() {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { data, loading, error, reload } = useApi<Card[]>('/cards', { refetchOnFocus: true });
 
   const remove = async (c: Card) => {
-    if (!(await confirm('Удалить карту?', `${c.brand} •••• ${c.last4}`, 'Удалить'))) return;
+    if (!(await confirm('Удалить карту?', `${c.brand} •• ${c.last4}`, 'Удалить'))) return;
     try {
       await api.delete(`/cards/${c.id}`);
       reload(true);
@@ -31,65 +35,65 @@ export default function Cards() {
       ) : error ? (
         <ErrorState message={error} onRetry={() => reload()} />
       ) : !data?.length ? (
-        <EmptyState emoji="💳" title="Карт пока нет" text="Можно платить наличными или добавить карту" />
+        <EmptyState icon="card" title="Карт пока нет" text="Можно платить наличными курьеру или добавить карту" />
       ) : (
         <ScrollView contentContainerStyle={styles.list}>
           {data.map((c) => (
-            <View key={c.id} style={styles.card}>
-              <View style={styles.cardTop}>
-                <Text style={styles.brand}>{c.brand}</Text>
-                <Pressable onPress={() => remove(c)} hitSlop={8}>
-                  <Text style={styles.remove}>Удалить</Text>
-                </Pressable>
+            <View key={c.id} style={styles.row}>
+              <View style={styles.icon}>
+                <Icon name="card" size={22} color={colors.text} />
               </View>
-              <Text style={styles.number}>•••• •••• •••• {c.last4}</Text>
-              <Text style={styles.holder}>
-                {c.holder} · {c.exp}
-              </Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.title}>
+                  {c.brand} •• {c.last4}
+                </Text>
+                <Text style={styles.meta}>
+                  {c.holder} · до {c.exp}
+                </Text>
+              </View>
+              <IconButton icon="trash" variant="plain" size={38} onPress={() => remove(c)} label="Удалить карту" />
             </View>
           ))}
         </ScrollView>
       )}
-      <View style={{ paddingHorizontal: 24, paddingBottom: insets.bottom + 20 }}>
-        <Button title="Добавить карту" onPress={() => router.push('/add-card')} />
+      <View style={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 12 }}>
+        <Button title="Добавить карту" icon="plus" onPress={() => router.push('/add-card')} />
       </View>
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   list: {
-    paddingHorizontal: 24,
+    paddingHorizontal: 16,
     paddingBottom: 20,
-    gap: 16,
+    gap: 10,
   },
-  card: {
-    borderRadius: 20,
-    backgroundColor: colors.primary,
-    padding: 20,
-    height: 160,
-    justifyContent: 'space-between',
-  },
-  cardTop: {
+  row: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: c.surfaceAlt,
+    borderRadius: radius.lg,
+    paddingVertical: 12,
+    paddingLeft: 12,
+    paddingRight: 4,
   },
-  brand: {
-    color: colors.white,
-    fontSize: 18,
-    fontWeight: '800',
+  icon: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.sm,
+    backgroundColor: c.bg,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  remove: {
-    color: colors.white,
-    textDecorationLine: 'underline',
+  title: {
+    ...type.bodyStrong,
+    color: c.text,
   },
-  number: {
-    color: colors.white,
-    fontSize: 19,
-    letterSpacing: 2,
+  meta: {
+    marginTop: 2,
+    ...type.caption,
+    color: c.textMuted,
   },
-  holder: {
-    color: 'rgba(255,255,255,0.85)',
-    fontSize: 13,
-  },
-});
+}));

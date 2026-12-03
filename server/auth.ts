@@ -33,6 +33,7 @@ export function publicUser(user: UserRow): PublicUser {
     bio: user.bio,
     role: user.role,
     ...(user.restaurant_id ? { restaurantId: user.restaurant_id } : {}),
+    avatar: user.avatar ?? null,
     createdAt: user.created_at,
   };
 }

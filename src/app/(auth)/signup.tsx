@@ -1,17 +1,18 @@
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { Text } from 'react-native';
 import { router } from 'expo-router';
 import AuthLayout from '@/components/AuthLayout';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
 import { errorText } from '@/api/client';
 import { useAuth } from '@/constants/authcontext';
-import { colors } from '@/constants/theme';
+import { makeStyles } from '@/constants/themecontext';
 import { emailError, passwordError } from '@/constants/validation';
 
 type Errors = Partial<Record<'name' | 'email' | 'password' | 'repeat', string>>;
 
 export default function SignUp() {
+  const styles = useStyles();
   const { register } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -65,20 +66,20 @@ export default function SignUp() {
       />
       {!!serverError && <Text style={styles.serverError}>{serverError}</Text>}
       <Button
-        title={loading ? 'Создаём аккаунт…' : 'Зарегистрироваться'}
+        title="Зарегистрироваться"
+        loading={loading}
         onPress={submit}
-        disabled={loading}
         style={{ marginTop: 10 }}
       />
     </AuthLayout>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   serverError: {
-    color: colors.error,
+    color: c.error,
     fontSize: 14,
     textAlign: 'center',
     marginBottom: 6,
   },
-});
+}));

@@ -1,61 +1,88 @@
-import { Pressable, StyleSheet, Text, ViewStyle } from 'react-native';
-import { colors, radius } from '@/constants/theme';
+import { ActivityIndicator, Pressable, StyleProp, Text, View, ViewStyle } from 'react-native';
+import Icon from './Icon';
+import type { IconName } from './Icon';
+import { radius } from '@/constants/theme';
+import { makeStyles, useTheme } from '@/constants/themecontext';
 
 type Props = {
   title: string;
   onPress: () => void;
-  variant?: 'primary' | 'ghost';
+  variant?: 'primary' | 'secondary' | 'ghost';
   disabled?: boolean;
-  style?: ViewStyle;
+  loading?: boolean;
+  icon?: IconName;
+  right?: string;
+  style?: StyleProp<ViewStyle>;
 };
 
-export default function Button({ title, onPress, variant = 'primary', disabled, style }: Props) {
-  const ghost = variant === 'ghost';
+export default function Button({ title, onPress, variant = 'primary', disabled, loading, icon, right, style }: Props) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const fg = variant === 'primary' ? colors.onPrimary : variant === 'secondary' ? colors.text : colors.textMuted;
   return (
     <Pressable
       onPress={onPress}
-      disabled={disabled}
+      disabled={disabled || loading}
       style={({ pressed }) => [
-        ghost ? styles.ghost : styles.primary,
-        pressed && !ghost && styles.pressed,
-        disabled && styles.disabled,
+        styles.base,
+        styles[variant],
+        pressed && variant === 'primary' && { backgroundColor: colors.primaryPressed },
+        pressed && variant === 'secondary' && { backgroundColor: colors.surfacePressed },
+        (disabled || loading) && styles.disabled,
         style,
       ]}
     >
-      <Text style={ghost ? styles.ghostText : styles.primaryText}>{title}</Text>
+      {loading ? (
+        <ActivityIndicator color={fg} />
+      ) : (
+        <View style={styles.content}>
+          {!!icon && <Icon name={icon} size={19} color={fg} />}
+          <Text style={[styles.text, { color: fg }, variant === 'ghost' && styles.ghostText]}>{title}</Text>
+          {!!right && <Text style={[styles.right, { color: fg }]}>{right}</Text>}
+        </View>
+      )}
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
-  primary: {
-    height: 62,
+const useStyles = makeStyles((c) => ({
+  base: {
+    height: 54,
     borderRadius: radius.md,
-    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: 18,
   },
-  pressed: {
-    backgroundColor: colors.primaryDark,
-    transform: [{ scale: 0.98 }],
+  primary: {
+    backgroundColor: c.primary,
   },
-  disabled: {
-    opacity: 0.5,
-  },
-  primaryText: {
-    color: colors.white,
-    fontSize: 14,
-    fontWeight: '700',
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
+  secondary: {
+    backgroundColor: c.surfaceAlt,
   },
   ghost: {
-    height: 48,
+    height: 46,
+    backgroundColor: 'transparent',
+  },
+  disabled: {
+    opacity: 0.45,
+  },
+  content: {
+    flexDirection: 'row',
     alignItems: 'center',
+    gap: 8,
+    alignSelf: 'stretch',
     justifyContent: 'center',
   },
-  ghostText: {
-    color: colors.muted,
+  text: {
     fontSize: 16,
+    fontWeight: '700',
   },
-});
+  ghostText: {
+    fontWeight: '500',
+  },
+  right: {
+    marginLeft: 'auto',
+    fontSize: 16,
+    fontWeight: '700',
+  },
+}));

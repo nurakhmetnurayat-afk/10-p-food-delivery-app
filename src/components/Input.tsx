@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
-import { colors, radius } from '@/constants/theme';
+import { Pressable, Text, TextInput, TextInputProps, View } from 'react-native';
+import Icon from './Icon';
+import { radius } from '@/constants/theme';
+import { makeStyles, useTheme } from '@/constants/themecontext';
 
 type Props = TextInputProps & {
   label: string;
@@ -9,6 +11,8 @@ type Props = TextInputProps & {
 };
 
 export default function Input({ label, error, password, style, ...props }: Props) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const [hidden, setHidden] = useState(true);
   const [focused, setFocused] = useState(false);
 
@@ -19,7 +23,7 @@ export default function Input({ label, error, password, style, ...props }: Props
         <TextInput
           {...props}
           secureTextEntry={password && hidden}
-          placeholderTextColor={colors.muted}
+          placeholderTextColor={colors.textFaint}
           onFocus={(e) => {
             setFocused(true);
             props.onFocus?.(e);
@@ -28,17 +32,16 @@ export default function Input({ label, error, password, style, ...props }: Props
             setFocused(false);
             props.onBlur?.(e);
           }}
-          style={[
-            styles.input,
-            focused && styles.focused,
-            !!error && styles.invalid,
-            password && styles.withIcon,
-            style,
-          ]}
+          style={[styles.input, focused && styles.focused, !!error && styles.invalid, password && styles.withIcon, style]}
         />
         {password && (
-          <Pressable style={styles.eye} onPress={() => setHidden((v) => !v)} hitSlop={10}>
-            <Text style={[styles.eyeText, !hidden && styles.eyeActive]}>{hidden ? 'Показать' : 'Скрыть'}</Text>
+          <Pressable
+            style={styles.eye}
+            onPress={() => setHidden((v) => !v)}
+            hitSlop={10}
+            accessibilityLabel={hidden ? 'Показать пароль' : 'Скрыть пароль'}
+          >
+            <Icon name={hidden ? 'eye' : 'eye-off'} size={20} color={colors.textMuted} />
           </Pressable>
         )}
       </View>
@@ -47,53 +50,46 @@ export default function Input({ label, error, password, style, ...props }: Props
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   wrap: {
-    marginBottom: 20,
+    marginBottom: 16,
   },
   label: {
     fontSize: 13,
-    color: colors.text,
-    textTransform: 'uppercase',
-    marginBottom: 8,
+    fontWeight: '600',
+    color: c.textMuted,
+    marginBottom: 6,
   },
   input: {
-    height: 62,
-    borderRadius: radius.sm,
-    backgroundColor: colors.field,
-    paddingHorizontal: 20,
-    fontSize: 15,
-    color: colors.text,
+    height: 54,
+    borderRadius: radius.md,
+    backgroundColor: c.surfaceAlt,
+    paddingHorizontal: 16,
+    fontSize: 16,
+    color: c.text,
     borderWidth: 1.5,
     borderColor: 'transparent',
   },
   withIcon: {
-    paddingRight: 96,
+    paddingRight: 52,
   },
   focused: {
-    borderColor: colors.primary,
-    backgroundColor: colors.white,
+    borderColor: c.primary,
+    backgroundColor: c.surface,
   },
   invalid: {
-    borderColor: colors.error,
+    borderColor: c.error,
   },
   eye: {
     position: 'absolute',
-    right: 18,
+    right: 16,
     top: 0,
     bottom: 0,
     justifyContent: 'center',
   },
-  eyeText: {
-    fontSize: 13,
-    color: colors.muted,
-  },
-  eyeActive: {
-    color: colors.primary,
-  },
   error: {
     marginTop: 6,
-    fontSize: 12,
-    color: colors.error,
+    fontSize: 13,
+    color: c.error,
   },
-});
+}));

@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
-import { colors } from '@/constants/theme';
+import { LayoutChangeEvent, View } from 'react-native';
+import Icon from './Icon';
+import { makeStyles, useTheme } from '@/constants/themecontext';
 
 type Point = [number, number];
 
@@ -45,10 +46,14 @@ export function pointAt(progress: number): Point {
 }
 
 export default function CityMap({ progress, height, pinOnly }: { progress: number; height: number; pinOnly?: boolean }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const [width, setWidth] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
   const px = ([x, y]: Point) => [x * width, y * height] as const;
   const courier = px(pointAt(progress));
+  const start = px(ROUTE[0]);
+  const end = px(ROUTE[ROUTE.length - 1]);
 
   return (
     <View style={[styles.map, { height }]} onLayout={onLayout}>
@@ -74,29 +79,25 @@ export default function CityMap({ progress, height, pinOnly }: { progress: numbe
               ]}
             />
           ))}
-          {!pinOnly && ROUTE.slice(1).map((b, i) => {
-            const [ax, ay] = px(ROUTE[i]);
-            const [bx, by] = px(b);
-            const len = Math.hypot(bx - ax, by - ay);
-            const angle = (Math.atan2(by - ay, bx - ax) * 180) / Math.PI;
-            return (
-              <View
-                key={i}
-                style={[styles.route, { left: ax, top: ay - 2.5, width: len, transform: [{ rotate: `${angle}deg` }] }]}
-              />
-            );
-          })}
+          {!pinOnly &&
+            ROUTE.slice(1).map((b, i) => {
+              const [ax, ay] = px(ROUTE[i]);
+              const [bx, by] = px(b);
+              const len = Math.hypot(bx - ax, by - ay);
+              const angle = (Math.atan2(by - ay, bx - ax) * 180) / Math.PI;
+              return <View key={i} style={[styles.route, { left: ax, top: ay - 2.5, width: len, transform: [{ rotate: `${angle}deg` }] }]} />;
+            })}
           {!pinOnly && (
-          <View style={[styles.pin, { left: px(ROUTE[0])[0] - 18, top: px(ROUTE[0])[1] - 18 }]}>
-            <Text style={styles.pinText}>🍽</Text>
-          </View>
+            <View style={[styles.marker, styles.store, { left: start[0] - 18, top: start[1] - 18 }]}>
+              <Icon name="store" size={18} color={colors.onPrimary} />
+            </View>
           )}
-          <View style={[styles.home, pinOnly ? { left: width / 2 - 18, top: height / 2 - 30 } : { left: px(ROUTE[ROUTE.length - 1])[0] - 18, top: px(ROUTE[ROUTE.length - 1])[1] - 40 }]}>
-            <Text style={styles.homeText}>📍</Text>
+          <View style={[styles.marker, styles.home, pinOnly ? { left: width / 2 - 22, top: height / 2 - 22 } : { left: end[0] - 18, top: end[1] - 18 }]}>
+            <Icon name="pin" size={pinOnly ? 24 : 18} color={colors.onPrimary} />
           </View>
           {!pinOnly && (
             <View style={[styles.courier, { left: courier[0] - 22, top: courier[1] - 22 }]}>
-              <Text style={styles.courierText}>🛵</Text>
+              <Icon name="bike" size={22} color={colors.primary} />
             </View>
           )}
         </>
@@ -105,66 +106,59 @@ export default function CityMap({ progress, height, pinOnly }: { progress: numbe
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   map: {
     width: '100%',
-    backgroundColor: '#F5F4F1',
+    backgroundColor: c.mapLand,
     overflow: 'hidden',
   },
   park: {
     position: 'absolute',
-    backgroundColor: colors.mapPark,
-    opacity: 0.8,
+    backgroundColor: c.mapPark,
   },
   road: {
     position: 'absolute',
     height: 16,
-    backgroundColor: colors.white,
+    backgroundColor: c.mapRoad,
     borderWidth: 1,
-    borderColor: '#ECE7DF',
+    borderColor: c.mapRoadBorder,
   },
   route: {
     position: 'absolute',
     height: 5,
     borderRadius: 3,
-    backgroundColor: colors.primary,
+    backgroundColor: c.primary,
     transformOrigin: 'left center',
   },
-  pin: {
+  marker: {
     position: 'absolute',
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#FFE194',
-    borderWidth: 3,
-    borderColor: '#FFC529',
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 3,
+    borderColor: c.surface,
   },
-  pinText: {
-    fontSize: 16,
+  store: {
+    backgroundColor: c.text,
   },
   home: {
-    position: 'absolute',
-  },
-  homeText: {
-    fontSize: 36,
+    backgroundColor: c.primary,
+    minWidth: 36,
   },
   courier: {
     position: 'absolute',
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: colors.white,
+    backgroundColor: c.surface,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
+    shadowColor: c.shadow,
     shadowOpacity: 0.2,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 4 },
     elevation: 6,
   },
-  courierText: {
-    fontSize: 22,
-  },
-});
+}));

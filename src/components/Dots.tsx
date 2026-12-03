@@ -1,5 +1,5 @@
-import { Pressable, StyleSheet, View } from 'react-native';
-import { colors } from '@/constants/theme';
+import { Pressable, View } from 'react-native';
+import { makeStyles } from '@/constants/themecontext';
 
 type Props = {
   count: number;
@@ -8,10 +8,11 @@ type Props = {
 };
 
 export default function Dots({ count, active, onSelect }: Props) {
+  const styles = useStyles();
   return (
     <View style={styles.row}>
       {Array.from({ length: count }, (_, i) => (
-        <Pressable key={i} onPress={() => onSelect?.(i)} hitSlop={6}>
+        <Pressable key={i} onPress={() => onSelect?.(i)} hitSlop={6} accessibilityLabel={`Слайд ${i + 1}`}>
           <View style={[styles.dot, i === active && styles.active]} />
         </Pressable>
       ))}
@@ -19,20 +20,20 @@ export default function Dots({ count, active, onSelect }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   row: {
     flexDirection: 'row',
     justifyContent: 'center',
-    gap: 10,
+    gap: 8,
   },
   dot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: '#FFE1CE',
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: c.border,
   },
   active: {
-    width: 26,
-    backgroundColor: colors.primary,
+    width: 24,
+    backgroundColor: c.primary,
   },
-});
+}));

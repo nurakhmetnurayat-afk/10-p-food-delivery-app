@@ -1,15 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, ScrollViewInstance, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, ScrollViewInstance, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Message, Order } from '@/api/types';
 import { api, errorText } from '@/api/client';
-import { CircleButton, Screen } from '@/components/ui';
-import { colors } from '@/constants/theme';
+import Avatar from '@/components/Avatar';
+import Icon from '@/components/Icon';
+import { IconButton, Screen } from '@/components/ui';
+import { radius, type } from '@/constants/theme';
+import { makeStyles, useTheme } from '@/constants/themecontext';
 import { useApi } from '@/hooks/useApi';
 import { notify, timeText } from '@/utils/dialog';
 
 export default function Chat() {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const order = useApi<Order>(`/orders/${id}`);
@@ -40,8 +45,13 @@ export default function Chat() {
   return (
     <Screen>
       <View style={styles.header}>
-        <CircleButton icon="✕" onPress={() => router.back()} label="Закрыть" />
-        <Text style={styles.title}>{courier ? `${courier.name} · курьер` : 'Чат'}</Text>
+        <IconButton icon="back" onPress={() => router.back()} label="Назад" />
+        <Avatar name={courier?.name ?? 'Курьер'} size={40} />
+        <View style={{ flex: 1 }}>
+          <Text style={styles.title}>{courier?.name ?? 'Курьер'}</Text>
+          <Text style={styles.subtitle}>Курьер · заказ №{order.data?.number ?? ''}</Text>
+        </View>
+        <IconButton icon="phone" variant="plain" onPress={() => router.push({ pathname: '/call/[id]', params: { id } })} label="Позвонить" />
       </View>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView ref={scroll} contentContainerStyle={styles.list}>
@@ -49,34 +59,25 @@ export default function Chat() {
           {messages.data?.map((m) => {
             const mine = m.from === 'me';
             return (
-              <View key={m.id} style={[styles.row, mine && styles.rowMine]}>
-                {!mine && (
-                  <View style={styles.avatar}>
-                    <Text>{courier?.avatar ?? '🧑'}</Text>
-                  </View>
-                )}
-                <View style={{ maxWidth: '75%' }}>
-                  <Text style={[styles.time, mine && { textAlign: 'right' }]}>{timeText(m.createdAt)}</Text>
-                  <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleTheirs]}>
-                    <Text style={[styles.bubbleText, mine && { color: colors.white }]}>{m.text}</Text>
-                  </View>
-                </View>
+              <View key={m.id} style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleTheirs]}>
+                <Text style={[styles.bubbleText, mine && { color: colors.onPrimary }]}>{m.text}</Text>
+                <Text style={[styles.time, mine && { color: 'rgba(255,255,255,0.75)' }]}>{timeText(m.createdAt)}</Text>
               </View>
             );
           })}
         </ScrollView>
-        <View style={[styles.inputBar, { marginBottom: insets.bottom + 12 }]}>
+        <View style={[styles.inputBar, { paddingBottom: insets.bottom + 10 }]}>
           <TextInput
             style={styles.input}
             value={text}
             onChangeText={setText}
-            placeholder="Написать сообщение"
-            placeholderTextColor={colors.muted}
+            placeholder="Сообщение"
+            placeholderTextColor={colors.textFaint}
             onSubmitEditing={send}
             returnKeyType="send"
           />
-          <Pressable onPress={send} hitSlop={8} accessibilityLabel="Отправить">
-            <Text style={styles.send}>➤</Text>
+          <Pressable onPress={send} hitSlop={8} accessibilityLabel="Отправить" style={[styles.send, !text.trim() && { opacity: 0.4 }]} disabled={!text.trim()}>
+            <Icon name="send" size={18} color={colors.onPrimary} />
           </Pressable>
         </View>
       </KeyboardAvoidingView>
@@ -84,84 +85,85 @@ export default function Chat() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 16,
-    paddingHorizontal: 24,
-    paddingVertical: 12,
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: c.border,
   },
   title: {
-    fontSize: 17,
-    color: colors.dark,
+    ...type.bodyStrong,
+    color: c.text,
+  },
+  subtitle: {
+    ...type.small,
+    color: c.textMuted,
   },
   list: {
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    gap: 14,
+    padding: 16,
+    gap: 8,
   },
   empty: {
     textAlign: 'center',
-    color: colors.muted,
+    color: c.textMuted,
     marginTop: 40,
   },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: 10,
-  },
-  rowMine: {
-    justifyContent: 'flex-end',
-  },
-  avatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#FFC6AE',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  time: {
-    fontSize: 11,
-    color: colors.muted,
-    marginBottom: 4,
-  },
   bubble: {
+    maxWidth: '78%',
     paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 14,
+    paddingTop: 9,
+    paddingBottom: 6,
+    borderRadius: 18,
   },
   bubbleMine: {
-    backgroundColor: colors.primary,
-    borderBottomRightRadius: 4,
+    alignSelf: 'flex-end',
+    backgroundColor: c.primary,
+    borderBottomRightRadius: 6,
   },
   bubbleTheirs: {
-    backgroundColor: '#F0F5FA',
-    borderBottomLeftRadius: 4,
+    alignSelf: 'flex-start',
+    backgroundColor: c.surfaceAlt,
+    borderBottomLeftRadius: 6,
   },
   bubbleText: {
     fontSize: 15,
-    color: colors.dark,
+    lineHeight: 20,
+    color: c.text,
+  },
+  time: {
+    marginTop: 2,
+    fontSize: 11,
+    color: c.textFaint,
+    alignSelf: 'flex-end',
   },
   inputBar: {
-    marginHorizontal: 24,
-    height: 56,
-    borderRadius: 12,
-    backgroundColor: '#F0F5FA',
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
     gap: 10,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: c.border,
   },
   input: {
     flex: 1,
+    height: 46,
+    borderRadius: radius.lg,
+    backgroundColor: c.surfaceAlt,
+    paddingHorizontal: 16,
     fontSize: 15,
-    color: colors.dark,
-    height: '100%',
+    color: c.text,
   },
   send: {
-    fontSize: 22,
-    color: colors.primary,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: c.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-});
+}));

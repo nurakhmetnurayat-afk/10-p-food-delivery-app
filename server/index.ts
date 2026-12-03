@@ -30,7 +30,7 @@ const hasWeb = fs.existsSync(WEB_INDEX);
 const app = express();
 
 app.use(cors());
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '3mb' }));
 if (hasWeb) app.use(express.static(WEB_DIR, { index: false, maxAge: '1h' }));
 
 type Body = Record<string, unknown>;
@@ -308,6 +308,27 @@ app.patch('/api/auth/me', requireAuth, async (req, res: AuthResponse) => {
     'UPDATE users SET name = $2, phone = $3, address = $4, bio = $5 WHERE id = $1 RETURNING *',
     [current.id, name, pick('phone'), pick('address'), pick('bio')],
   );
+  res.json({ user: publicUser(user!) });
+});
+
+const IMAGE_DATA_URL = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+
+const imageError = (value: string, maxBytes: number) => {
+  if (!IMAGE_DATA_URL.test(value)) return 'Нужна картинка JPEG, PNG или WebP';
+  if (Math.floor((value.length - value.indexOf(',') - 1) * 0.75) > maxBytes) return `Картинка больше ${Math.round(maxBytes / 1024)} КБ`;
+  return null;
+};
+
+app.put('/api/auth/avatar', requireAuth, async (req, res: AuthResponse) => {
+  const image = text(body(req).image);
+  const error = imageError(image, 300 * 1024);
+  if (error) return fail(res, 400, error);
+  const user = await one<UserRow>('UPDATE users SET avatar = $2 WHERE id = $1 RETURNING *', [res.locals.user.id, image]);
+  res.json({ user: publicUser(user!) });
+});
+
+app.delete('/api/auth/avatar', requireAuth, async (req, res: AuthResponse) => {
+  const user = await one<UserRow>('UPDATE users SET avatar = NULL WHERE id = $1 RETURNING *', [res.locals.user.id]);
   res.json({ user: publicUser(user!) });
 });
 
@@ -805,6 +826,10 @@ app.post('/api/chef/dishes', requireChef, async (req, res: AuthResponse) => {
   if (!(price > 0)) return fail(res, 400, 'Укажите цену');
   if (!category) return fail(res, 400, 'Выберите категорию');
   const image = text(b.image);
+  if (image && !/^https?:\/\//.test(image)) {
+    const error = imageError(image, 1024 * 1024);
+    if (error) return fail(res, 400, error);
+  }
   const ingredients = (Array.isArray(b.ingredients) ? (b.ingredients as Body[]) : [])
     .slice(0, 12)
     .map((i) => ({ emoji: text(i.emoji) || '•', name: text(i.name) }))
@@ -820,7 +845,7 @@ app.post('/api/chef/dishes', requireChef, async (req, res: AuthResponse) => {
       name,
       price,
       text(b.emoji) || category.emoji,
-      /^https?:\/\//.test(image) ? image : null,
+      image || null,
       text(b.description),
       JSON.stringify(ingredients),
     ],

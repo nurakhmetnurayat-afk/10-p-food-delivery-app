@@ -1,51 +1,64 @@
 import { ReactNode } from 'react';
-import {
-  ActivityIndicator,
-  Image,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  ViewStyle,
-  TextStyle,
-  StyleProp,
-} from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleProp, Text, View, ViewStyle } from 'react-native';
 import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, money, radius } from '@/constants/theme';
+import Icon from './Icon';
+import type { IconName } from './Icon';
+import { money, radius, type } from '@/constants/theme';
+import { makeStyles, useTheme } from '@/constants/themecontext';
 
-export function Screen({ children, style, dark }: { children: ReactNode; style?: StyleProp<ViewStyle>; dark?: boolean }) {
+export function Screen({ children, style, noTop }: { children: ReactNode; style?: StyleProp<ViewStyle>; noTop?: boolean }) {
   const insets = useSafeAreaInsets();
+  const styles = useStyles();
+  const { colors } = useTheme();
   return (
-    <View style={[styles.screen, { paddingTop: insets.top }, dark && { backgroundColor: colors.dark }, style]}>
+    <View style={[styles.screen, { paddingTop: noTop ? 0 : insets.top }, style]}>
+      <StatusBar style={colors.scheme === 'dark' ? 'light' : 'dark'} />
       {children}
     </View>
   );
 }
 
-export function CircleButton({
+export function IconButton({
   icon,
   onPress,
-  dark,
   badge,
-  style,
+  variant = 'soft',
   label,
+  size = 44,
+  style,
 }: {
-  icon: string;
+  icon: IconName;
   onPress: () => void;
-  dark?: boolean;
   badge?: number;
-  style?: StyleProp<ViewStyle>;
+  variant?: 'soft' | 'plain' | 'primary' | 'overlay';
   label?: string;
+  size?: number;
+  style?: StyleProp<ViewStyle>;
 }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const bg = {
+    soft: colors.surfaceAlt,
+    plain: 'transparent',
+    primary: colors.primary,
+    overlay: colors.surface,
+  }[variant];
   return (
     <Pressable
       onPress={onPress}
       hitSlop={6}
       accessibilityLabel={label}
-      style={({ pressed }) => [styles.circle, dark && styles.circleDark, pressed && { opacity: 0.7 }, style]}
+      style={({ pressed }) => [
+        styles.iconButton,
+        { width: size, height: size, borderRadius: size / 2, backgroundColor: bg },
+        variant === 'overlay' && styles.overlayShadow,
+        pressed && { opacity: 0.7 },
+        style,
+      ]}
     >
-      <Text style={[styles.circleIcon, dark && { color: colors.white }]}>{icon}</Text>
+      <Icon name={icon} size={Math.round(size * 0.48)} color={variant === 'primary' ? colors.onPrimary : colors.text} />
       {!!badge && (
         <View style={styles.badge}>
           <Text style={styles.badgeText}>{badge}</Text>
@@ -55,22 +68,17 @@ export function CircleButton({
   );
 }
 
-export function Header({
-  title,
-  right,
-  onBack,
-  light,
-}: {
-  title?: string;
-  right?: ReactNode;
-  onBack?: () => void;
-  light?: boolean;
-}) {
+export function Header({ title, right, onBack, noBack }: { title?: string; right?: ReactNode; onBack?: () => void; noBack?: boolean }) {
+  const styles = useStyles();
   const back = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/home')));
   return (
     <View style={styles.header}>
-      <CircleButton icon="‹" onPress={back} label="Назад" dark={light} style={light ? styles.circleOnDark : undefined} />
-      {!!title && <Text style={[styles.headerTitle, light && { color: colors.white }]}>{title}</Text>}
+      {!noBack && <IconButton icon="back" onPress={back} label="Назад" />}
+      {!!title && (
+        <Text style={[styles.headerTitle, noBack && styles.headerTitleLarge]} numberOfLines={1}>
+          {title}
+        </Text>
+      )}
       <View style={styles.headerRight}>{right}</View>
     </View>
   );
@@ -78,116 +86,93 @@ export function Header({
 
 export function FoodImage({
   uri,
-  emoji,
   style,
-  emojiSize = 48,
+  icon = 'dish',
+  iconSize = 28,
 }: {
   uri: string | null | undefined;
-  emoji: string;
   style: StyleProp<ViewStyle>;
-  emojiSize?: number;
+  icon?: IconName;
+  iconSize?: number;
 }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   if (uri) return <Image source={{ uri }} style={[styles.imageBase, style] as never} resizeMode="cover" />;
   return (
-    <View style={[styles.imageBase, styles.emojiBox, style]}>
-      <Text style={{ fontSize: emojiSize }}>{emoji}</Text>
+    <View style={[styles.imageBase, styles.placeholder, style]}>
+      <Icon name={icon} size={iconSize} color={colors.textFaint} />
     </View>
   );
 }
 
 export function Meta({ rating, fee, time, small }: { rating: number; fee?: number; time: string; small?: boolean }) {
-  const size = small ? 12 : 14;
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const size = small ? 13 : 14;
+  const iconSize = small ? 14 : 15;
   return (
     <View style={styles.meta}>
-      <Text style={[styles.metaText, { fontSize: size }]}>
-        <Text style={{ color: colors.primary }}>★ </Text>
-        <Text style={styles.metaBold}>{rating}</Text>
-      </Text>
+      <View style={styles.metaItem}>
+        <Icon name="star" size={iconSize} color={colors.star} fill={colors.star} />
+        <Text style={[styles.metaStrong, { fontSize: size }]}>{rating.toFixed(1)}</Text>
+      </View>
       {fee !== undefined && (
-        <Text style={[styles.metaText, { fontSize: size }]}>
-          <Text style={{ color: colors.primary }}>🛵 </Text>
-          {fee === 0 ? 'Бесплатно' : money(fee)}
-        </Text>
+        <View style={styles.metaItem}>
+          <Icon name="bike" size={iconSize} color={colors.textMuted} />
+          <Text style={[styles.metaText, { fontSize: size }]}>{fee === 0 ? 'Бесплатно' : money(fee)}</Text>
+        </View>
       )}
-      <Text style={[styles.metaText, { fontSize: size }]}>
-        <Text style={{ color: colors.primary }}>◷ </Text>
-        {time}
-      </Text>
+      <View style={styles.metaItem}>
+        <Icon name="clock" size={iconSize} color={colors.textMuted} />
+        <Text style={[styles.metaText, { fontSize: size }]}>{time}</Text>
+      </View>
     </View>
   );
 }
 
-export function Chip({
-  label,
-  active,
-  onPress,
-  emoji,
-  style,
-}: {
-  label: string;
-  active?: boolean;
-  onPress: () => void;
-  emoji?: string;
-  style?: StyleProp<ViewStyle>;
-}) {
+export function Chip({ label, active, onPress, style }: { label: string; active?: boolean; onPress: () => void; style?: StyleProp<ViewStyle> }) {
+  const styles = useStyles();
   return (
     <Pressable onPress={onPress} style={[styles.chip, active && styles.chipActive, style]}>
-      {!!emoji && (
-        <View style={[styles.chipEmoji, active && { backgroundColor: colors.white }]}>
-          <Text style={{ fontSize: 16 }}>{emoji}</Text>
-        </View>
-      )}
       <Text style={[styles.chipText, active && styles.chipTextActive]}>{label}</Text>
     </Pressable>
   );
 }
 
-export function Stepper({
-  value,
-  onMinus,
-  onPlus,
-  dark,
-}: {
-  value: number;
-  onMinus: () => void;
-  onPlus: () => void;
-  dark?: boolean;
-}) {
+export function Stepper({ value, onMinus, onPlus, large }: { value: number; onMinus: () => void; onPlus: () => void; large?: boolean }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const size = large ? 40 : 30;
   return (
-    <View style={[styles.stepper, dark && styles.stepperDark]}>
-      <Pressable style={styles.stepBtn} onPress={onMinus} hitSlop={6} accessibilityLabel="Меньше">
-        <Text style={styles.stepSign}>−</Text>
+    <View style={[styles.stepper, large && styles.stepperLarge]}>
+      <Pressable style={[styles.stepBtn, { width: size, height: size }]} onPress={onMinus} hitSlop={6} accessibilityLabel="Меньше">
+        <Icon name="minus" size={large ? 20 : 16} color={colors.text} />
       </Pressable>
-      <Text style={styles.stepValue}>{value}</Text>
-      <Pressable style={styles.stepBtn} onPress={onPlus} hitSlop={6} accessibilityLabel="Больше">
-        <Text style={styles.stepSign}>+</Text>
+      <Text style={[styles.stepValue, large && { fontSize: 17 }]}>{value}</Text>
+      <Pressable style={[styles.stepBtn, { width: size, height: size }]} onPress={onPlus} hitSlop={6} accessibilityLabel="Больше">
+        <Icon name="plus" size={large ? 20 : 16} color={colors.text} />
       </Pressable>
     </View>
   );
 }
 
 export function PlusButton({ onPress, count }: { onPress: () => void; count?: number }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   return (
-    <Pressable onPress={onPress} hitSlop={8} style={styles.plus} accessibilityLabel="Добавить в корзину">
-      <Text style={styles.plusText}>{count ? count : '+'}</Text>
+    <Pressable onPress={onPress} hitSlop={8} style={[styles.plus, !!count && styles.plusActive]} accessibilityLabel="Добавить в корзину">
+      {count ? <Text style={styles.plusText}>{count}</Text> : <Icon name="plus" size={18} color={colors.text} />}
     </Pressable>
   );
 }
 
-export function Stars({
-  value,
-  onChange,
-  size = 20,
-}: {
-  value: number;
-  onChange?: (v: number) => void;
-  size?: number;
-}) {
+export function Stars({ value, onChange, size = 20 }: { value: number; onChange?: (v: number) => void; size?: number }) {
+  const { colors } = useTheme();
   return (
     <View style={{ flexDirection: 'row', gap: 4 }}>
       {[1, 2, 3, 4, 5].map((n) => (
-        <Pressable key={n} disabled={!onChange} onPress={() => onChange?.(n)} hitSlop={4}>
-          <Text style={{ fontSize: size, color: n <= value ? colors.star : '#E4E4E4' }}>★</Text>
+        <Pressable key={n} disabled={!onChange} onPress={() => onChange?.(n)} hitSlop={4} accessibilityLabel={`${n} из 5`}>
+          <Icon name="star" size={size} color={n <= value ? colors.star : colors.border} fill={n <= value ? colors.star : colors.border} />
         </Pressable>
       ))}
     </View>
@@ -195,6 +180,8 @@ export function Stars({
 }
 
 export function Loading() {
+  const styles = useStyles();
+  const { colors } = useTheme();
   return (
     <View style={styles.state}>
       <ActivityIndicator color={colors.primary} size="large" />
@@ -203,36 +190,29 @@ export function Loading() {
 }
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
-  return (
-    <View style={styles.state}>
-      <Text style={styles.stateEmoji}>📡</Text>
-      <Text style={styles.stateTitle}>Не удалось загрузить</Text>
-      <Text style={styles.stateText}>{message}</Text>
-      {onRetry && (
-        <Pressable style={styles.stateBtn} onPress={onRetry}>
-          <Text style={styles.stateBtnText}>Повторить</Text>
-        </Pressable>
-      )}
-    </View>
-  );
+  return <EmptyState icon="offline" title="Не удалось загрузить" text={message} action={onRetry ? 'Повторить' : undefined} onAction={onRetry} />;
 }
 
 export function EmptyState({
-  emoji,
+  icon,
   title,
   text,
   action,
   onAction,
 }: {
-  emoji: string;
+  icon: IconName;
   title: string;
   text?: string;
   action?: string;
   onAction?: () => void;
 }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   return (
     <View style={styles.state}>
-      <Text style={styles.stateEmoji}>{emoji}</Text>
+      <View style={styles.stateIcon}>
+        <Icon name={icon} size={34} color={colors.textMuted} />
+      </View>
       <Text style={styles.stateTitle}>{title}</Text>
       {!!text && <Text style={styles.stateText}>{text}</Text>}
       {!!action && (
@@ -244,231 +224,307 @@ export function EmptyState({
   );
 }
 
-export function SectionTitle({ title, action, onAction, style }: { title: string; action?: string; onAction?: () => void; style?: StyleProp<TextStyle> }) {
+export function SectionTitle({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   return (
     <View style={styles.section}>
-      <Text style={[styles.sectionTitle, style]}>{title}</Text>
+      <Text style={styles.sectionTitle}>{title}</Text>
       {!!action && (
-        <Pressable onPress={onAction} hitSlop={8}>
-          <Text style={styles.sectionAction}>{action} ›</Text>
+        <Pressable onPress={onAction} hitSlop={8} style={styles.sectionAction}>
+          <Text style={styles.sectionActionText}>{action}</Text>
+          <Icon name="chevron-right" size={16} color={colors.textMuted} />
         </Pressable>
       )}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+export function ListRow({
+  icon,
+  label,
+  value,
+  onPress,
+  danger,
+  right,
+}: {
+  icon: IconName;
+  label: string;
+  value?: string;
+  onPress?: () => void;
+  danger?: boolean;
+  right?: ReactNode;
+}) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  return (
+    <Pressable style={({ pressed }) => [styles.row, pressed && !!onPress && { backgroundColor: colors.surfacePressed }]} onPress={onPress} disabled={!onPress}>
+      <View style={[styles.rowIcon, danger && { backgroundColor: colors.errorSoft }]}>
+        <Icon name={icon} size={19} color={danger ? colors.error : colors.text} />
+      </View>
+      <Text style={[styles.rowLabel, danger && { color: colors.error }]}>{label}</Text>
+      {!!value && <Text style={styles.rowValue}>{value}</Text>}
+      {right ?? (onPress && !danger ? <Icon name="chevron-right" size={18} color={colors.textFaint} /> : null)}
+    </Pressable>
+  );
+}
+
+export function Group({ children, title }: { children: ReactNode; title?: string }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.groupWrap}>
+      {!!title && <Text style={styles.groupTitle}>{title}</Text>}
+      <View style={styles.group}>{children}</View>
+    </View>
+  );
+}
+
+const useStyles = makeStyles((c) => ({
   screen: {
     flex: 1,
-    backgroundColor: colors.bg,
+    backgroundColor: c.bg,
   },
-  circle: {
-    width: 45,
-    height: 45,
-    borderRadius: 23,
-    backgroundColor: '#ECF0F4',
+  iconButton: {
     alignItems: 'center',
     justifyContent: 'center',
   },
-  circleDark: {
-    backgroundColor: colors.dark,
-  },
-  circleOnDark: {
-    backgroundColor: 'rgba(255,255,255,0.15)',
-  },
-  circleIcon: {
-    fontSize: 22,
-    lineHeight: 26,
-    color: colors.dark,
-    fontWeight: '600',
+  overlayShadow: {
+    shadowColor: c.shadow,
+    shadowOpacity: 0.15,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 3,
   },
   badge: {
     position: 'absolute',
-    top: -2,
-    right: -2,
-    minWidth: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: colors.primary,
+    top: -3,
+    right: -3,
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: c.primary,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 4,
     borderWidth: 2,
-    borderColor: colors.white,
+    borderColor: c.bg,
   },
   badgeText: {
-    color: colors.white,
+    color: c.onPrimary,
     fontSize: 11,
     fontWeight: '800',
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    gap: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    gap: 12,
+    minHeight: 64,
   },
   headerTitle: {
     flex: 1,
-    fontSize: 17,
-    color: colors.dark,
+    ...type.h3,
+    color: c.text,
+  },
+  headerTitleLarge: {
+    ...type.h1,
+    paddingLeft: 4,
   },
   headerRight: {
     marginLeft: 'auto',
     flexDirection: 'row',
-    gap: 10,
+    gap: 8,
   },
   imageBase: {
     overflow: 'hidden',
-    backgroundColor: '#98A8B8',
+    backgroundColor: c.surfaceAlt,
   },
-  emojiBox: {
-    backgroundColor: colors.primarySoft,
+  placeholder: {
     alignItems: 'center',
     justifyContent: 'center',
   },
   meta: {
     flexDirection: 'row',
-    gap: 18,
+    gap: 14,
     alignItems: 'center',
     flexWrap: 'wrap',
   },
-  metaText: {
-    color: colors.text,
-  },
-  metaBold: {
-    fontWeight: '700',
-  },
-  chip: {
+  metaItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 5,
+  },
+  metaStrong: {
+    color: c.text,
+    fontWeight: '700',
+  },
+  metaText: {
+    color: c.textMuted,
+  },
+  chip: {
     paddingHorizontal: 16,
-    height: 46,
-    borderRadius: 23,
-    borderWidth: 1.5,
-    borderColor: '#EDEDED',
-    backgroundColor: colors.white,
-    marginRight: 10,
-  },
-  chipActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-  chipEmoji: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#F6F6F6',
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: c.surfaceAlt,
     alignItems: 'center',
     justifyContent: 'center',
-    marginLeft: -8,
+    marginRight: 8,
+  },
+  chipActive: {
+    backgroundColor: c.text,
   },
   chipText: {
-    fontSize: 15,
-    color: colors.dark,
+    fontSize: 14,
+    fontWeight: '600',
+    color: c.text,
   },
   chipTextActive: {
-    color: colors.white,
-    fontWeight: '700',
+    color: c.bg,
   },
   stepper: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    backgroundColor: c.surfaceAlt,
+    borderRadius: 999,
+    padding: 3,
+    gap: 4,
   },
-  stepperDark: {
-    backgroundColor: colors.dark,
-    borderRadius: 24,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
+  stepperLarge: {
+    padding: 4,
+    gap: 8,
   },
   stepBtn: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: 'rgba(255,255,255,0.2)',
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepSign: {
-    color: colors.white,
-    fontSize: 16,
-    fontWeight: '700',
-    lineHeight: 18,
-  },
   stepValue: {
-    color: colors.white,
-    fontSize: 16,
+    color: c.text,
+    fontSize: 15,
     fontWeight: '700',
-    minWidth: 22,
+    minWidth: 20,
     textAlign: 'center',
   },
   plus: {
-    minWidth: 30,
-    height: 30,
-    borderRadius: 15,
-    paddingHorizontal: 6,
-    backgroundColor: colors.primary,
+    minWidth: 34,
+    height: 34,
+    borderRadius: 17,
+    paddingHorizontal: 8,
+    backgroundColor: c.surfaceAlt,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  plusActive: {
+    backgroundColor: c.primary,
+  },
   plusText: {
-    color: colors.white,
-    fontSize: 16,
+    color: c.onPrimary,
+    fontSize: 15,
     fontWeight: '800',
-    lineHeight: 18,
   },
   state: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 32,
-    minHeight: 260,
+    minHeight: 280,
   },
-  stateEmoji: {
-    fontSize: 56,
-    marginBottom: 12,
+  stateIcon: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    backgroundColor: c.surfaceAlt,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
   },
   stateTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: colors.dark,
+    ...type.h3,
+    color: c.text,
     textAlign: 'center',
   },
   stateText: {
     marginTop: 8,
-    fontSize: 14,
-    color: colors.subtle,
+    ...type.caption,
+    color: c.textMuted,
     textAlign: 'center',
-    lineHeight: 20,
+    lineHeight: 19,
   },
   stateBtn: {
     marginTop: 20,
-    backgroundColor: colors.primary,
-    paddingHorizontal: 24,
-    paddingVertical: 13,
+    backgroundColor: c.primary,
+    paddingHorizontal: 22,
+    height: 46,
     borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   stateBtnText: {
-    color: colors.white,
+    color: c.onPrimary,
     fontWeight: '700',
-    fontSize: 14,
-    textTransform: 'uppercase',
+    fontSize: 15,
   },
   section: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     marginTop: 26,
-    marginBottom: 14,
+    marginBottom: 12,
   },
   sectionTitle: {
-    fontSize: 20,
-    color: colors.dark,
+    ...type.h2,
+    color: c.text,
   },
   sectionAction: {
-    fontSize: 16,
-    color: colors.dark,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
   },
-});
+  sectionActionText: {
+    fontSize: 14,
+    color: c.textMuted,
+    fontWeight: '500',
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  rowIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: c.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rowLabel: {
+    flex: 1,
+    ...type.body,
+    color: c.text,
+  },
+  rowValue: {
+    ...type.caption,
+    color: c.textMuted,
+  },
+  groupWrap: {
+    marginBottom: 18,
+  },
+  groupTitle: {
+    ...type.small,
+    color: c.textMuted,
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
+    marginBottom: 8,
+    marginLeft: 4,
+  },
+  group: {
+    backgroundColor: c.surfaceAlt,
+    borderRadius: radius.lg,
+    overflow: 'hidden',
+    paddingVertical: 4,
+  },
+}));

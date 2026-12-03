@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
-import * as SecureStore from 'expo-secure-store';
+import { storage } from '@/utils/storage';
 
 const API_PORT = 4100;
 const TOKEN_KEY = 'foodgo.token';
@@ -30,24 +30,16 @@ let token: string | null = null;
 
 export const tokenStore = {
   async load(): Promise<string | null> {
-    if (Platform.OS === 'web') token = globalThis.localStorage?.getItem(TOKEN_KEY) ?? null;
-    else token = await SecureStore.getItemAsync(TOKEN_KEY);
+    token = await storage.get(TOKEN_KEY);
     return token;
   },
   async save(value: string | null): Promise<void> {
     token = value;
-    if (Platform.OS === 'web') {
-      if (value) globalThis.localStorage?.setItem(TOKEN_KEY, value);
-      else globalThis.localStorage?.removeItem(TOKEN_KEY);
-    } else if (value) {
-      await SecureStore.setItemAsync(TOKEN_KEY, value);
-    } else {
-      await SecureStore.deleteItemAsync(TOKEN_KEY);
-    }
+    await storage.set(TOKEN_KEY, value);
   },
 };
 
-type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
   let response: Response;
@@ -71,6 +63,7 @@ async function request<T>(method: Method, path: string, body?: unknown): Promise
 export const api = {
   get: <T>(path: string) => request<T>('GET', path),
   post: <T>(path: string, body?: unknown) => request<T>('POST', path, body ?? {}),
+  put: <T>(path: string, body: unknown) => request<T>('PUT', path, body),
   patch: <T>(path: string, body: unknown) => request<T>('PATCH', path, body),
   delete: <T>(path: string) => request<T>('DELETE', path),
 };

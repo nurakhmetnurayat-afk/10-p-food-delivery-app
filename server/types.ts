@@ -66,6 +66,7 @@ export interface UserRow {
   role: Role;
   restaurant_id: string | null;
   password_hash: string;
+  avatar: string | null;
   created_at: string;
 }
 
@@ -78,6 +79,7 @@ export interface PublicUser {
   bio: string;
   role: Role;
   restaurantId?: string;
+  avatar: string | null;
   createdAt: string;
 }
 
