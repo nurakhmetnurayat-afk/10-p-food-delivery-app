@@ -2,6 +2,8 @@
 
 Мобильное приложение на **React Native** (Expo), собственный API-сервер на Node.js + Express и база данных **PostgreSQL**.
 
+**Приложение онлайн:** https://foodgo-r0k7.onrender.com · статус API: https://foodgo-r0k7.onrender.com/api
+
 ## Архитектура
 
 ```
