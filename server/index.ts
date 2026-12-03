@@ -876,8 +876,13 @@ try {
   await migrate(hashPassword);
 } catch (error) {
   const message = (error as Error).message;
-  console.error(`Не удалось подключиться к PostgreSQL (${DATABASE_URL.replace(/:[^:@/]+@/, ':***@')}): ${message}`);
-  console.error('Создайте базу один раз командой из README (раздел «База данных») и запустите сервер снова.');
+  let target = 'DATABASE_URL в неверном формате, ожидается postgresql://пользователь:пароль@сервер/база';
+  try {
+    const url = new URL(DATABASE_URL);
+    if (url.protocol.startsWith('postgres') && url.hostname) target = `${url.hostname}${url.pathname}`;
+  } catch {}
+  console.error(`Не удалось подключиться к PostgreSQL (${target}): ${message}`);
+  console.error('Проверьте DATABASE_URL. Для локальной базы — команда из README (раздел «База данных»).');
   process.exit(1);
 }
 
