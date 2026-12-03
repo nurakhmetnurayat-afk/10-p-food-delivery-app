@@ -106,7 +106,6 @@ const descriptions: Record<string, string> = {
 
 for (const r of restaurants) {
   r.description = descriptions[r.id];
-  r.categories = [...new Set(dishes.filter((d) => d.restaurantId === r.id).map((d) => d.category))];
 }
 
 const ingredients: Record<string, [string, string][]> = {

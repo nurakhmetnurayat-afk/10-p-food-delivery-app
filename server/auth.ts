@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
-import { db, save } from './db.ts';
-import type { AuthLocals, PublicUser, User } from './types.ts';
+import { one, query } from './db.ts';
+import type { AuthLocals, PublicUser, UserRow } from './types.ts';
 
 export type AuthResponse = Response<unknown, AuthLocals>;
 
@@ -17,22 +17,31 @@ export function checkPassword(password: string, stored: string): boolean {
   return crypto.timingSafeEqual(test, Buffer.from(hash, 'hex'));
 }
 
-export function createSession(userId: string): string {
+export async function createSession(userId: string): Promise<string> {
   const token = crypto.randomBytes(32).toString('hex');
-  db.sessions.push({ token, userId, createdAt: new Date().toISOString() });
-  save();
+  await query('INSERT INTO sessions (token, user_id) VALUES ($1, $2)', [token, userId]);
   return token;
 }
 
-export function publicUser(user: User): PublicUser {
-  const { passwordHash, ...rest } = user;
-  return rest;
+export function publicUser(user: UserRow): PublicUser {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    phone: user.phone,
+    address: user.address,
+    bio: user.bio,
+    role: user.role,
+    ...(user.restaurant_id ? { restaurantId: user.restaurant_id } : {}),
+    createdAt: user.created_at,
+  };
 }
 
-export function requireAuth(req: Request, res: AuthResponse, next: NextFunction): void {
+export async function requireAuth(req: Request, res: AuthResponse, next: NextFunction): Promise<void> {
   const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-  const session = db.sessions.find((s) => s.token === token);
-  const user = session && db.users.find((u) => u.id === session.userId);
+  const user = token
+    ? await one<UserRow>('SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = $1', [token])
+    : undefined;
   if (!user) {
     res.status(401).json({ error: 'Войдите в аккаунт' });
     return;
@@ -42,8 +51,8 @@ export function requireAuth(req: Request, res: AuthResponse, next: NextFunction)
   next();
 }
 
-export function requireChef(req: Request, res: AuthResponse, next: NextFunction): void {
-  requireAuth(req, res, () => {
+export async function requireChef(req: Request, res: AuthResponse, next: NextFunction): Promise<void> {
+  await requireAuth(req, res, () => {
     if (res.locals.user.role !== 'chef') {
       res.status(403).json({ error: 'Только для ресторанов' });
       return;

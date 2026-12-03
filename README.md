@@ -1,6 +1,19 @@
 # FoodGo — доставка еды
 
-Мобильное приложение на **React Native** (Expo) и собственный API-сервер на Node.js + Express.
+Мобильное приложение на **React Native** (Expo), собственный API-сервер на Node.js + Express и база данных **PostgreSQL**.
+
+## Архитектура
+
+```
+┌──────────────────────┐  HTTP / JSON  ┌──────────────────────┐      SQL      ┌──────────────────────┐
+│ Фронтенд             │ ────────────▶ │ Бэкенд               │ ────────────▶ │ База данных          │
+│ React Native (Expo)  │ ◀──────────── │ Node.js + Express    │ ◀──────────── │ PostgreSQL           │
+│ мобильное + web      │               │ REST API, 43 запроса │               │ 16 таблиц            │
+│ src/                 │               │ server/              │               │ server/db.ts         │
+└──────────────────────┘               └──────────────────────┘               └──────────────────────┘
+```
+
+PostgreSQL — реляционная (SQL) база: данные хранятся в таблицах, связанных внешними ключами.
 
 ## Технологии
 
@@ -10,6 +23,7 @@
 | Язык | **TypeScript** — файлы `.tsx` (React Native компоненты с JSX) и `.ts` |
 | Навигация | Expo Router (`src/app/`, файл = экран) |
 | API-сервер | Node.js + Express 5 на TypeScript (`server/`) |
+| База данных | **PostgreSQL** (библиотека `pg`), схема в `server/db.ts` |
 | Проверки | ESLint (`eslint-config-expo`), TypeScript |
 
 `.tsx` — это обычный React Native код на TypeScript, а не отдельный язык. Компоненты импортируются из `react-native`:
@@ -19,6 +33,31 @@ import { View, Text, Pressable, FlatList } from 'react-native';
 ```
 
 GitHub показывает в языках «TypeScript», потому что React Native — это фреймворк, а код в нём пишут на JavaScript (`.jsx`) или TypeScript (`.tsx`). Шаблон проекта изначально создан на TypeScript (Expo blank-typescript).
+
+## База данных
+
+Нужен установленный PostgreSQL (https://www.postgresql.org/download/). Один раз создайте пользователя и базу — команда спросит пароль пользователя `postgres`, заданный при установке:
+
+```bash
+psql -U postgres -h localhost -c "CREATE ROLE foodgo LOGIN PASSWORD 'foodgo'" -c "CREATE DATABASE foodgo OWNER foodgo"
+```
+
+На Windows (PowerShell) вместо `psql` укажите полный путь: `& "C:\Program Files\PostgreSQL\17\bin\psql.exe"`.
+
+Таблицы и начальные данные (рестораны, меню, промокоды, аккаунты ресторанов) сервер создаёт сам при первом запуске. Подключение по умолчанию: `postgres://foodgo:foodgo@localhost:5432/foodgo`. Другой адрес — скопируйте `server/.env.example` в `server/.env` и поменяйте `DATABASE_URL`.
+
+| Таблица | Что хранит |
+|---|---|
+| `users` | клиенты и рестораны, хэш пароля |
+| `sessions` | токены входа |
+| `reset_codes` | коды восстановления пароля |
+| `categories`, `restaurants`, `dishes`, `promos` | меню |
+| `orders`, `order_items`, `order_events` | заказы, их состав и история статусов |
+| `addresses`, `cards`, `favorites` | данные клиента |
+| `messages`, `reviews` | чат с курьером, отзывы |
+| `withdrawals` | выводы денег ресторанов |
+
+Посмотреть данные можно в pgAdmin: Servers → PostgreSQL → Databases → foodgo → Schemas → public → Tables.
 
 ## Запуск
 
@@ -54,7 +93,7 @@ npx expo start
 
 Клиентский аккаунт создаётся через регистрацию. Оплата демонстрационная: сервер проверяет номер карты по алгоритму Луна и хранит только последние 4 цифры. Код восстановления пароля показывается на экране и в консоли сервера, почтовый сервис не подключён.
 
-Очистить базу (пользователи, заказы): `npm run server:reset`.
+Очистить базу (клиенты, заказы, отзывы): `npm run server:reset`.
 
 ## Проверки
 
@@ -74,7 +113,7 @@ src/constants/    тема, контексты авторизации и кор�
 src/api/          клиент API и типы
 src/hooks/        useApi, useAddToCart
 src/utils/        диалоги, адреса
-server/           API: index.ts — маршруты, seed.ts — рестораны и меню, data/db.json — база
+server/           API: index.ts — маршруты, db.ts — подключение к PostgreSQL и таблицы, seed.ts — начальные данные
 ```
 
 ## Как идёт заказ

@@ -2,27 +2,6 @@ export type Role = 'customer' | 'chef';
 
 export type OrderStatus = 'accepted' | 'cooking' | 'on_the_way' | 'delivered' | 'cancelled';
 
-export interface User {
-  id: string;
-  name: string;
-  email: string;
-  phone: string;
-  address: string;
-  bio?: string;
-  role: Role;
-  restaurantId?: string;
-  passwordHash: string;
-  createdAt: string;
-}
-
-export type PublicUser = Omit<User, 'passwordHash'>;
-
-export interface Session {
-  token: string;
-  userId: string;
-  createdAt: string;
-}
-
 export interface Category {
   id: string;
   name: string;
@@ -38,7 +17,6 @@ export interface Restaurant {
   deliveryFee: number;
   image: string;
   description?: string;
-  categories?: string[];
 }
 
 export interface Ingredient {
@@ -78,9 +56,87 @@ export interface Courier {
   avatar: string;
 }
 
-export interface OrderLine {
-  dishId: string;
-  restaurantId: string;
+export interface UserRow {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  address: string;
+  bio: string;
+  role: Role;
+  restaurant_id: string | null;
+  password_hash: string;
+  created_at: string;
+}
+
+export interface PublicUser {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  address: string;
+  bio: string;
+  role: Role;
+  restaurantId?: string;
+  createdAt: string;
+}
+
+export interface RestaurantRow {
+  id: string;
+  name: string;
+  tags: string[];
+  rating: number;
+  delivery_time: string;
+  delivery_fee: number;
+  image: string;
+  description: string;
+  review_count: number;
+  review_sum: number;
+}
+
+export interface DishRow {
+  id: string;
+  restaurant_id: string;
+  category_id: string;
+  name: string;
+  price: number;
+  emoji: string;
+  image: string | null;
+  description: string;
+  ingredients: Ingredient[];
+  sizes: Size[];
+  popular: boolean;
+  custom: boolean;
+  restaurant_name: string;
+  restaurant_rating: number;
+  delivery_time: string;
+}
+
+export interface OrderRow {
+  id: string;
+  number: number;
+  user_id: string;
+  customer_name: string;
+  restaurant_id: string;
+  restaurant_name: string;
+  restaurant_image: string;
+  address: string;
+  comment: string;
+  payment: 'card' | 'cash';
+  card_last4: string | null;
+  promo_code: string | null;
+  subtotal: number;
+  delivery_fee: number;
+  discount: number;
+  total: number;
+  courier: Courier;
+  chef_controlled: boolean;
+  created_at: string;
+}
+
+export interface OrderItemRow {
+  order_id: string;
+  dish_id: string;
   name: string;
   emoji: string;
   image: string | null;
@@ -94,99 +150,18 @@ export interface StatusEvent {
   at: string;
 }
 
-export interface Order {
+export interface ReviewRow {
   id: string;
-  number: number;
-  userId: string;
-  customerName: string;
-  restaurantId: string;
-  items: OrderLine[];
-  address: string;
-  comment: string;
-  payment: 'card' | 'cash';
-  cardLast4: string | null;
-  promoCode: string | null;
-  subtotal: number;
-  deliveryFee: number;
-  discount: number;
-  total: number;
-  courier: Courier;
-  chefControlled: boolean;
-  history: StatusEvent[];
-  createdAt: string;
-}
-
-export interface ResetCode {
-  email: string;
-  code: string;
-  expiresAt: number;
-}
-
-export interface Favorite {
-  userId: string;
-  dishId: string;
-}
-
-export interface Address {
-  id: string;
-  userId: string;
-  label: 'home' | 'work' | 'other';
-  street: string;
-  apartment: string;
-  comment: string;
-}
-
-export interface Card {
-  id: string;
-  userId: string;
-  holder: string;
-  brand: string;
-  last4: string;
-  exp: string;
-}
-
-export interface Message {
-  id: string;
-  orderId: string;
-  from: 'me' | 'courier';
-  text: string;
-  createdAt: string;
-}
-
-export interface Review {
-  id: string;
-  orderId: string;
-  restaurantId: string;
-  userName: string;
+  order_id: string;
+  restaurant_id: string;
+  user_name: string;
   rating: number;
   title: string;
   text: string;
-  createdAt: string;
-}
-
-export interface Withdrawal {
-  id: string;
-  restaurantId: string;
-  amount: number;
-  at: string;
-}
-
-export interface Database {
-  users: User[];
-  sessions: Session[];
-  orders: Order[];
-  resetCodes: ResetCode[];
-  favorites: Favorite[];
-  addresses: Address[];
-  cards: Card[];
-  messages: Message[];
-  reviews: Review[];
-  customDishes: Dish[];
-  hiddenDishes: string[];
-  withdrawals: Withdrawal[];
+  created_at: string;
 }
 
 export interface AuthLocals {
-  user: User;
+  user: UserRow;
   token: string;
 }

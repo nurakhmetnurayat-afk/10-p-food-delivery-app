@@ -29,9 +29,9 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "server": "node --watch server/index.ts",
+    "server": "node --env-file-if-exists=server/.env --watch server/index.ts",
     "server:install": "npm --prefix server install",
-    "server:reset": "node server/reset.ts",
+    "server:reset": "node --env-file-if-exists=server/.env server/reset.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p server"
   },
   "private": true

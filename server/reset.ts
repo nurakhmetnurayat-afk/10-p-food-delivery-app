@@ -1,4 +1,5 @@
-import { reset } from './db.ts';
+import { pool, resetData } from './db.ts';
 
-reset();
-console.log('База очищена: пользователи и заказы удалены');
+await resetData();
+await pool.end();
+console.log('База очищена: клиенты, заказы, отзывы и добавленные блюда удалены');
