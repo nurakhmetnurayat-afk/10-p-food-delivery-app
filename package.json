@@ -32,7 +32,12 @@
     "server": "node --env-file-if-exists=server/.env --watch server/index.ts",
     "server:install": "npm --prefix server install",
     "server:reset": "node --env-file-if-exists=server/.env server/reset.ts",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p server"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p server",
+    "build:web": "expo export -p web",
+    "start:prod": "node server/index.ts"
   },
-  "private": true
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  }
 }

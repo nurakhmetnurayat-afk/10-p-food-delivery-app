@@ -8,6 +8,7 @@ const TOKEN_KEY = 'foodgo.token';
 function resolveBaseUrl(): string {
   if (process.env.EXPO_PUBLIC_API_URL) return process.env.EXPO_PUBLIC_API_URL.replace(/\/$/, '');
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    if (process.env.NODE_ENV === 'production') return `${window.location.origin}/api`;
     return `${window.location.protocol}//${window.location.hostname}:${API_PORT}/api`;
   }
   const host = Constants.expoConfig?.hostUri?.split(':')[0];

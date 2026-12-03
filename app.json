@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "foodapp",
+    "name": "FoodGo",
     "slug": "foodapp",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -19,7 +19,12 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "name": "FoodGo",
+      "shortName": "FoodGo",
+      "themeColor": "#FF7622",
+      "backgroundColor": "#ffffff"
     },
     "plugins": [
       "expo-router",

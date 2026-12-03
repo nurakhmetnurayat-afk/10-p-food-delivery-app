@@ -57,7 +57,7 @@ psql -U postgres -h localhost -c "CREATE ROLE foodgo LOGIN PASSWORD 'foodgo'" -c
 | `messages`, `reviews` | чат с курьером, отзывы |
 | `withdrawals` | выводы денег ресторанов |
 
-Посмотреть данные можно в pgAdmin: Servers → PostgreSQL → Databases → foodgo → Schemas → public → Tables.
+Статус сервера и список таблиц: `http://localhost:4100/api`. Посмотреть данные можно в pgAdmin: Servers → PostgreSQL → Databases → foodgo → Schemas → public → Tables.
 
 ## Запуск
 
@@ -136,3 +136,20 @@ server/           API: index.ts — маршруты, db.ts — подключе
 | GET, POST | `/api/orders`, `/api/orders/:id`, `/cancel`, `/review`, `/messages` | заказы и чат с курьером |
 | GET | `/api/notifications` | |
 | GET, POST, DELETE | `/api/chef/dashboard`, `/orders`, `/orders/:id/status`, `/dishes`, `/reviews`, `/withdraw`, `/withdrawals` | кабинет ресторана |
+
+## Публикация в интернете (Render + Neon)
+
+Сервер раздаёт и API (`/api`), и веб-версию приложения (`/`), поэтому в облаке нужен один сервис.
+
+1. **Neon** (https://neon.tech) — бесплатный PostgreSQL. Создайте проект и скопируйте строку подключения (`postgresql://...?sslmode=require`).
+2. **Render** (https://render.com) → New → Web Service → Public Git Repository → ссылка на этот репозиторий. Настройки уже описаны в `render.yaml`:
+   - Build Command: `npm ci && npm run build:web && npm --prefix server ci`
+   - Start Command: `npm run start:prod`
+   - Environment: `NODE_VERSION=24`, `DATABASE_URL=<строка из Neon>`
+3. После сборки приложение откроется по адресу вида `https://foodgo-xxxx.onrender.com`, статус API — по `/api`.
+
+Бесплатный сервис Render засыпает после 15 минут без запросов, первое открытие после этого занимает до минуты.
+
+## Установка на iPhone
+
+Откройте адрес приложения в **Safari** → кнопка «Поделиться» → **«На экран "Домой"»**. Появится иконка FoodGo, приложение открывается на весь экран без адресной строки. На Android: Chrome → меню ⋮ → «Добавить на главный экран».

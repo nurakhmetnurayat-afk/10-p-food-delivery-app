@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: foodgo
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci && npm run build:web && npm --prefix server ci
+    startCommand: npm run start:prod
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: DATABASE_URL
+        sync: false

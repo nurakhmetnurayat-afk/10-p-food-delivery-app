@@ -1,5 +1,7 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import os from 'node:os';
+import path from 'node:path';
 import express from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import cors from 'cors';
@@ -22,10 +24,14 @@ import type {
 
 const PORT = Number(process.env.PORT) || 4100;
 const MIN = 60000;
+const WEB_DIR = path.join(import.meta.dirname, '..', 'dist');
+const WEB_INDEX = path.join(WEB_DIR, 'index.html');
+const hasWeb = fs.existsSync(WEB_INDEX);
 const app = express();
 
 app.use(cors());
 app.use(express.json({ limit: '1mb' }));
+if (hasWeb) app.use(express.static(WEB_DIR, { index: false, maxAge: '1h' }));
 
 type Body = Record<string, unknown>;
 
@@ -220,10 +226,10 @@ const cardBrand = (num: string) => {
 
 type RouteLayer = { route?: { path: string; methods: Record<string, boolean> } };
 
-app.get('/', async (req, res) => {
+app.get('/api', async (req, res) => {
   const stack = (app.router as unknown as { stack: RouteLayer[] }).stack;
   const endpoints = stack
-    .filter((l) => l.route?.path.startsWith('/api'))
+    .filter((l) => l.route?.path.startsWith('/api/'))
     .map((l) => `${Object.keys(l.route?.methods ?? {}).join(', ').toUpperCase()} ${l.route?.path}`);
   const counts = await one<Record<string, number>>(`
     SELECT
@@ -853,6 +859,10 @@ app.get('/api/chef/withdrawals', requireChef, async (req, res: AuthResponse) => 
 });
 
 app.use((req, res) => {
+  if (req.method === 'GET' && !req.path.startsWith('/api')) {
+    if (hasWeb) return res.sendFile(WEB_INDEX);
+    if (req.path === '/') return res.redirect('/api');
+  }
   fail(res, 404, 'Не найдено');
 });
 
@@ -887,6 +897,7 @@ app.listen(PORT, '0.0.0.0', (error?: Error) => {
     .map((n) => n?.address);
   console.log(`FoodGo API запущен: http://localhost:${PORT}`);
   console.log('База данных: PostgreSQL');
+  console.log(hasWeb ? `Веб-версия приложения: http://localhost:${PORT}` : 'Статус API: /api');
   ips.forEach((ip) => console.log(`Для телефона в той же Wi-Fi сети: http://${ip}:${PORT}`));
   console.log('Вход для ресторанов: chef@<id ресторана>.kz / chef123, например chef@burger-lab.kz');
 });
